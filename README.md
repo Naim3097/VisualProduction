@@ -14,6 +14,15 @@ It is a static site with no build step. Serve the folder with any static server,
 npx serve .
 ```
 
+## Publishing a change
+
+GitHub Pages serves the `gh-pages` branch. After committing on `main`, publish with:
+
+```
+git push origin main
+git push origin main:gh-pages
+```
+
 ## Where things are
 
 | What | Where |
