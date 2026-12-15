@@ -1,0 +1,22 @@
+# Source files as supplied (print-ready book PDF, sketches, original logo): not needed by the site
+assets/new stories/
+assets/Logo VP.avif
+assets/asset-manifest.json
+
+# Extracted assets the site does not use
+assets/budakbola/bubble-1.jpg
+assets/budakbola/bubble-2.jpg
+assets/budakbola/detail-eyes.jpg
+assets/budakbola/page-01.jpg
+assets/budakbola/page-cast.jpg
+assets/sahabat/activity-bg.jpg
+assets/sahabat/back-cover.jpg
+assets/sahabat/page-18.jpg
+assets/sahabat/spread-*.jpg
+assets/sahabat/title-print.png
+assets/sahabat/cast/jebon-run.webp
+assets/sahabat/extras/
+assets/vp/logo-full.png
+
+Thumbs.db
+.DS_Store
