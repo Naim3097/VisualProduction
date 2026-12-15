@@ -3,6 +3,9 @@ assets/new stories/
 assets/Logo VP.avif
 assets/asset-manifest.json
 
+# The vendor logo used on the quotation and proposal: not part of the site
+assets/logo/leanx digital color logo*.svg
+
 # Extracted assets the site does not use
 assets/budakbola/bubble-1.jpg
 assets/budakbola/bubble-2.jpg

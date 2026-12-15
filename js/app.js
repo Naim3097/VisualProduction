@@ -5,7 +5,7 @@
   'use strict';
 
   const { STORE, PROFILES, TITLES, SERVICES, INCLUDED, GOODS, QUIZ, VOCAB, FEELINGS, I18N } = window.VP;
-  const F = window.YusufFilm, T = window.VPTrailer;
+  const F = window.YusufFilm, T = window.VPTrailer, REELS = window.VP_REELS || [];
 
   /* ── helpers ───────────────────────────────────────────── */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -39,19 +39,22 @@
   let soundOn = false;
 
   /* ── dialogs ───────────────────────────────────────────── */
-  const dlg = { gate: $('#gate'), title: $('#title'), reader: $('#reader'), service: $('#service'), builder: $('#builder'), bag: $('#bag'), search: $('#search'), quiz: $('#quiz') };
+  const dlg = { gate: $('#gate'), title: $('#title'), reader: $('#reader'), service: $('#service'), builder: $('#builder'), bag: $('#bag'), search: $('#search'), quiz: $('#quiz'), reels: $('#reels') };
   const dialogs = Object.values(dlg);
   const hero = { slide: 0, order: [], players: {}, userPaused: reduceMotion, onScreen: true, modal: false };
   function show(dialog) {
-    dialogs.forEach((d) => { if (d !== dialog && d.open) d.close(); });
+    dialogs.forEach((d) => { if (d !== dialog && d.open && d !== dlg.reels) d.close(); });   // the reels feed stays underneath, paused
     hero.modal = true; syncHero();
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0; const inner = $('.modal__inner, .drawer__inner, .search__inner', dialog); if (inner) inner.scrollTop = 0;
+    syncReels();
   }
+  const topDialog = () => { const open = dialogs.filter((d) => d.open); return open.find((d) => d !== dlg.reels) || open[0] || null; };
   dialogs.forEach((d) => d.addEventListener('close', () => {
     if (d === dlg.title) stopTheater();
     if (d === dlg.gate && !profile) setProfile(PROFILES[0].id);
     hero.modal = dialogs.some((x) => x.open); syncHero();
+    if (d === dlg.reels) leaveReels(); else syncReels();
   }));
 
   /* ── billboard ─────────────────────────────────────────── */
@@ -95,7 +98,7 @@
   }
   function paintHeroControls() {
     bb.pause.innerHTML = icon(hero.userPaused ? 'play' : 'pause', 20); bb.pause.setAttribute('aria-label', tr(hero.userPaused ? 'bb.resume' : 'bb.pause'));
-    [bb.sound, $('#thSound')].forEach((b) => { b.innerHTML = icon(soundOn ? 'sound-on' : 'sound-off', 20); b.setAttribute('aria-label', tr(soundOn ? 'bb.soundOff' : 'bb.soundOn')); b.setAttribute('aria-pressed', String(soundOn)); });
+    [bb.sound, $('#thSound'), $('#reelsSound')].forEach((b) => { b.innerHTML = icon(soundOn ? 'sound-on' : 'sound-off', 20); b.setAttribute('aria-label', tr(soundOn ? 'bb.soundOff' : 'bb.soundOn')); b.setAttribute('aria-pressed', String(soundOn)); });
   }
   function goSlide(i) {
     const prev = hero.players[hero.order[hero.slide]]; if (prev) prev.pause();
@@ -113,7 +116,8 @@
   function setSound(on) {                                              // always called from a click, as browsers require
     soundOn = on; paintHeroControls();
     const p = hero.players[hero.order[hero.slide]];
-    const jobs = [p && !hero.modal ? p.setMuted(!on) : null, theater ? theater.setMuted(!on) : null].filter(Boolean);
+    const reel = dlg.reels.open ? rl.players[rl.active] : null;
+    const jobs = [p && !hero.modal ? p.setMuted(!on) : null, theater ? theater.setMuted(!on) : null, reel ? reel.setMuted(!on) : null].filter(Boolean);
     Promise.all(jobs).catch(() => { soundOn = false; paintHeroControls(); });
   }
   bb.pips.addEventListener('click', (e) => { const pip = e.target.closest('[data-pip]'); if (pip) goSlide(Number(pip.dataset.pip)); });
@@ -174,11 +178,16 @@
       const feels = FEELINGS.map((f) => '<button type="button" class="flip flip--feel" role="listitem" aria-pressed="false" data-flip><span class="flip__in"><span class="flip__a"><small>' + esc(tr('play.feel')) + '</small><img src="assets/feel/' + f[0] + '.webp" alt="" loading="lazy"><b>' + esc(lang === 'ms' ? f[2] : f[1]) + '</b></span><span class="flip__b"><img src="assets/feel/' + f[0] + '.webp" alt="" loading="lazy"><b>' + esc(lang === 'ms' ? f[1] : f[2]) + '</b><small>' + (lang === 'ms' ? 'English' : 'Bahasa Melayu') + '</small></span></span></button>').join('');
       return { title: tr('row.play'), hint: tr('row.playHint'), html: quiz + words + feels };
     },
+    reels() {
+      return { title: tr('row.reels'), hint: tr('row.reelsHint'), html: REELS.map((r) => '<button type="button" class="rcard' + (r.ink ? ' rcard--ink' : '') + '" role="listitem" data-reel-open="' + r.id + '" aria-label="' + esc(tr('reels.watch', { name: L(r.name) })) + '">' +
+        '<img src="' + r.thumb.img + '" alt="" loading="lazy" style="object-position:' + r.thumb.pos + '"><span class="rcard__play">' + icon('play', 16) + '</span><span class="rcard__len">' + clock(r.dur) + '</span>' +
+        '<span class="rcard__txt"><b>' + esc(L(r.name)) + '</b><small>' + esc(reelFrom(r)) + '</small></span></button>').join('') };
+    },
     goods() { return { title: tr('row.goods'), hint: tr('row.goodsHint'), html: GOODS.map((g) => goodCard(g)).join('') }; }
   };
   function renderRows() {
     const wrap = $('#rows');
-    wrap.innerHTML = activeProfile().rows.map((id) => {
+    wrap.innerHTML = activeProfile().rows.filter((id) => ROWS[id] && (id !== 'reels' || REELS.length)).map((id) => {
       const r = ROWS[id]();
       return '<section class="row" id="row-' + id + '" aria-labelledby="h-' + id + '"><div class="row__head"><h2 id="h-' + id + '">' + esc(r.title) + '</h2><p>' + esc(r.hint) + '</p></div>' +
         '<div class="row__view"><button type="button" class="row__arrow row__arrow--prev" aria-label="' + esc(tr('row.prev')) + '">' + icon('left', 28) + '</button>' +
@@ -340,16 +349,16 @@
   let bag = store.get('vp.bag', []);
   if (!Array.isArray(bag)) bag = [];
   bag = bag.filter((x) => x && typeof x.key === 'string' && Array.isArray(x.name) && Array.isArray(x.sub));
-  const saveBag = () => { store.set('vp.bag', bag); paintBag(); };
+  const saveBag = () => { store.set('vp.bag', bag); paintBag(); if (rl.built) paintReels(); };
   function addToBag(item) {
     const had = bag.find((x) => x.key === item.key);
     if (had) { if (had.kind === 'buy') had.qty = Math.min(STORE.maxCopies, had.qty + 1); } else bag.push(Object.assign({ qty: 1 }, item));
     saveBag(); toast(tr('bag.added'));
   }
-  function takeOffer(id) {
+  function takeOffer(id, stay) {
     const t = titleOf(id), o = t.offer;
     addToBag(o.type === 'buy' ? { key: id + '-ebook', kind: 'buy', price: o.price, name: o.item, sub: o.sub, img: t.poster } : { key: id + '-offer', kind: 'brief', name: o.item, sub: o.sub, img: o.img });
-    openBag();
+    if (!stay) openBag();
   }
   function takeGood(id) {
     const g = GOODS.find((x) => x.id === id);
@@ -409,6 +418,7 @@
     });
     SERVICES.forEach((s) => out.push({ kind: 'service', label: L(s.name), sub: L(s.line), art: s, text: s.name.join(' ') + ' ' + s.line.join(' ') + ' ' + s.items.map((x) => x.join(' ')).join(' ') + ' ' + (s.reel || []).join(' '), act: 'data-service="' + s.id + '"' }));
     GOODS.forEach((g) => out.push({ kind: 'good', label: L(g.name), sub: L(g.sub), img: g.img, ink: g.ink, text: g.name.join(' ') + ' ' + g.sub.join(' '), act: 'data-title="' + g.title + '"' }));
+    REELS.forEach((r) => out.push({ kind: 'reel', label: L(r.name), sub: reelFrom(r), img: r.thumb.img, ink: r.ink, text: r.name.join(' ') + ' ' + r.text.join(' ') + ' reel reels short video klip pendek', act: 'data-reel-open="' + r.id + '"' }));
     return out;
   }
   function paintSearch() {
@@ -448,6 +458,133 @@
     else if (b.hasAttribute('data-quiz-again')) { qz.i = 0; qz.score = 0; qz.picked = null; paintQuiz(); }
   });
 
+  /* ── reels: a vertical feed of short clips, each with one thing to do next ── */
+  const rl = { feed: $('#reelsFeed'), players: {}, loading: {}, active: null, last: null, userPaused: false, built: false, tick: 0 };
+  let likes = store.get('vp.likes', []); if (!Array.isArray(likes)) likes = [];
+  const reelOf = (id) => REELS.find((r) => r.id === id);
+  const reelFrom = (r) => (r.from === 'studio' ? tr('reels.studio') : titleOf(r.from).name);
+  const reelAt = () => Math.max(0, REELS.findIndex((r) => r.id === rl.active));
+  function reelInBag(r) {
+    const n = r.next;
+    if (n.type === 'offer') return bag.some((x) => x.key === n.id + '-ebook' || x.key === n.id + '-offer');
+    if (n.type === 'good') { const g = GOODS.find((x) => x.id === n.id); return !!g && bag.some((x) => x.key === (g.price ? g.title + '-ebook' : 'good-' + g.id)); }
+    return false;
+  }
+  function reelCta(r) {
+    const n = r.next, open = '<button type="button" class="btn btn--small btn--primary reel__cta" data-reel-do="' + r.id + '">';
+    if (reelInBag(r)) return '<button type="button" class="btn btn--small btn--ghost reel__cta" data-reel-bag>' + icon('check', 16) + '<span>' + esc(tr('reels.inBag')) + ' · ' + esc(tr('reels.viewBag')) + '</span></button>';
+    if (n.type === 'offer') { const o = titleOf(n.id).offer; return open + icon(o.type === 'buy' ? 'book' : 'brief', 16) + '<span>' + esc(L(o.label)) + '</span>' + (o.price ? '<span class="btn__price">' + money(o.price) + '</span>' : '') + '</button>'; }
+    if (n.type === 'good') { const g = GOODS.find((x) => x.id === n.id); return open + icon('plus', 16) + '<span>' + esc(tr(g.price ? 'cta.add' : 'cta.enquire') + ': ' + L(g.name)) + '</span></button>'; }
+    if (n.type === 'read') return open + icon('book', 16) + '<span>' + esc(tr('reels.read')) + '</span></button>';
+    return open + icon('brief', 16) + '<span>' + esc(tr('reels.start')) + '</span></button>';
+  }
+  function buildReels() {
+    rl.feed.innerHTML = REELS.map((r) => '<article class="reel' + (r.ink ? ' reel--ink' : '') + '" data-reel="' + r.id + '">' +
+      '<div class="reel__stage"><img class="reel__poster" src="' + r.thumb.img + '" alt="" style="object-position:' + r.thumb.pos + '"><canvas width="720" height="1280" aria-hidden="true"></canvas>' +
+      '<button type="button" class="reel__tap" data-reel-tap></button><span class="reel__big" aria-hidden="true">' + icon('play', 40) + '</span>' +
+      '<div class="reel__info"></div><div class="reel__bar" aria-hidden="true"><i></i></div></div><div class="reel__rail"></div></article>').join('');
+    rl.built = true;
+  }
+  function paintReels() {                                              // the words and buttons; the pictures are left alone
+    const at = document.activeElement, home = at && at.closest ? at.closest('.reel') : null;
+    const keep = !home ? null : at.matches('.reel__cta') ? '.reel__cta' : at.matches('[data-reel-like]') ? '[data-reel-like]' : null;
+    $$('.reel', rl.feed).forEach((el) => {
+      const r = reelOf(el.dataset.reel), liked = likes.indexOf(r.id) >= 0;
+      el.setAttribute('aria-label', L(r.name));
+      $('.reel__info', el).innerHTML = '<p class="reel__from"><span class="tag__vp">VP</span>' + esc(reelFrom(r)) + '</p><h3>' + esc(L(r.name)) + '</h3><p class="reel__text">' + esc(L(r.text)) + '</p>' + reelCta(r);
+      $('.reel__rail', el).innerHTML = '<button type="button" class="rail" data-reel-like="' + r.id + '" aria-pressed="' + liked + '"><i>' + icon('heart', 22) + '</i><span>' + esc(tr(liked ? 'reels.liked' : 'reels.like')) + '</span></button>' +
+        '<button type="button" class="rail" data-reel-share="' + r.id + '"><i>' + icon('share', 22) + '</i><span>' + esc(tr('reels.share')) + '</span></button>' +
+        '<button type="button" class="rail" data-reel-more="' + r.id + '"><i>' + icon('info', 22) + '</i><span>' + esc(tr('reels.more')) + '</span></button>';
+    });
+    if (keep) { const again = $(keep, home); if (again) again.focus({ preventScroll: true }); }
+    paintReelState();
+  }
+  function paintReelState() {
+    const at = reelAt();
+    $$('.reel', rl.feed).forEach((el) => {
+      const on = el.dataset.reel === rl.active, p = rl.players[el.dataset.reel];
+      el.classList.toggle('is-paused', on && rl.userPaused);
+      $('.reel__tap', el).setAttribute('aria-label', tr(p && p.playing ? 'reels.pause' : 'reels.play'));
+    });
+    $('#reelsPrev').disabled = at === 0; $('#reelsNext').disabled = at === REELS.length - 1;
+  }
+  function ensureReel(id) {
+    if (rl.loading[id]) return rl.loading[id];
+    const r = reelOf(id);
+    return (rl.loading[id] = Promise.all([T.load(r.film, 'assets/'), T.loadFonts()]).then(() => {
+      const el = $('[data-reel="' + id + '"]', rl.feed), bar = $('.reel__bar i', el);
+      const p = new T.Player($('canvas', el), r.film, { loop: true, lang: lang });
+      p.ontime = (t) => { bar.style.transform = 'scaleX(' + (t / p.DUR).toFixed(4) + ')'; };
+      p.t = reduceMotion ? r.poster : 0; p.draw();
+      el.classList.add('is-ready'); rl.players[id] = p;
+    }).catch(() => { delete rl.loading[id]; }));                        // the still stays up; the next visit tries again
+  }
+  function syncReels() {
+    const live = dlg.reels.open && topDialog() === dlg.reels && !document.hidden;
+    Object.keys(rl.players).forEach((id) => {
+      const p = rl.players[id];
+      if (live && id === rl.active && !rl.userPaused) { p.setMuted(!soundOn).catch(() => {}); p.play(); } else p.pause();
+    });
+    if (rl.built) paintReelState();
+  }
+  function activateReel(id) {
+    if (rl.active === id) return;
+    const was = rl.players[rl.active]; if (was) { was.pause(); was.t = 0; was.draw(); }
+    rl.active = rl.last = id; rl.userPaused = reduceMotion;
+    try { history.replaceState(null, '', '#reel-' + id); } catch (e) { /* file: pages */ }
+    syncReels();
+    ensureReel(id).then(syncReels);
+    const next = REELS[reelAt() + 1]; if (next) T.load(next.film, 'assets/').catch(() => {});
+  }
+  function openReels(id) {
+    if (!REELS.length) return;
+    if (!rl.built) buildReels();
+    paintReels(); paintHeroControls();
+    show(dlg.reels);
+    const i = Math.max(0, REELS.findIndex((r) => r.id === (id || rl.last)));
+    rl.feed.scrollTop = i * rl.feed.clientHeight;
+    rl.active = null; activateReel(REELS[i].id);
+    rl.feed.focus({ preventScroll: true });
+  }
+  function leaveReels() {
+    Object.keys(rl.players).forEach((id) => rl.players[id].pause());
+    rl.active = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* file: pages */ }
+    if (!profile && !dialogs.some((d) => d.open)) { paintGate(); show(dlg.gate); }
+  }
+  const goReel = (by) => { const i = Math.min(REELS.length - 1, Math.max(0, reelAt() + by)); rl.feed.scrollTo({ top: i * rl.feed.clientHeight, behavior: reduceMotion ? 'auto' : 'smooth' }); };
+  function reelDo(id) {
+    const n = reelOf(id).next;
+    if (n.type === 'offer') takeOffer(n.id, true);
+    else if (n.type === 'good') takeGood(n.id);
+    else if (n.type === 'read') openReader(n.title, n.ep);
+    else openBuilder(n.service);
+  }
+  function shareReel(id) {
+    const r = reelOf(id), url = location.origin + location.pathname + '#reel-' + id, said = () => toast(tr('reels.copied'));
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { navigator.share({ title: tr('reels.shareText', { name: L(r.name) }), url: url }).catch(() => {}); return; }
+    const byHand = () => { const ta = document.createElement('textarea'); ta.value = url; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;opacity:0'; dlg.reels.appendChild(ta); ta.select(); try { if (document.execCommand('copy')) said(); } catch (e) { /* nothing to copy with */ } ta.remove(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(said, byHand); else byHand();
+  }
+  rl.feed.addEventListener('scroll', () => {
+    cancelAnimationFrame(rl.tick);
+    rl.tick = requestAnimationFrame(() => { if (!dlg.reels.open) return; const r = REELS[Math.round(rl.feed.scrollTop / rl.feed.clientHeight)]; if (r) activateReel(r.id); });
+  }, { passive: true });
+  window.addEventListener('resize', () => { if (dlg.reels.open) rl.feed.scrollTop = reelAt() * rl.feed.clientHeight; });
+  document.addEventListener('visibilitychange', syncReels);
+  $('#reelsPrev').addEventListener('click', () => goReel(-1));
+  $('#reelsNext').addEventListener('click', () => goReel(1));
+  $('#reelsSound').addEventListener('click', () => setSound(!soundOn));
+  dlg.reels.addEventListener('keydown', (e) => {
+    const onControl = e.target instanceof Element && e.target.closest('button, a');
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { goReel(1); e.preventDefault(); }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { goReel(-1); e.preventDefault(); }
+    else if (e.key === ' ' && !onControl) { rl.userPaused = !rl.userPaused; syncReels(); e.preventDefault(); }
+    else if (e.key === 'm' || e.key === 'M') setSound(!soundOn);
+  });
+  const hashReel = () => { const m = /^#reel-([\w-]+)$/.exec(location.hash); return m && reelOf(m[1]) ? m[1] : location.hash === '#reels' && REELS.length ? REELS[0].id : null; };
+  window.addEventListener('hashchange', () => { const id = hashReel(); if (id && !(dlg.reels.open && rl.active === id)) openReels(id); });
+
   /* ── profiles and the ident ────────────────────────────── */
   function paintGate() {
     $('#gateGrid').innerHTML = PROFILES.map((p) => '<button type="button" class="who' + (profile && profile.id === p.id ? ' is-on' : '') + '" data-profile="' + p.id + '"><img src="' + p.img + '" alt="" width="160" height="160"><b>' + esc(L(p.name)) + '</b><span>' + esc(L(p.hint)) + '</span></button>').join('');
@@ -462,14 +599,15 @@
   $('#profileOpen').addEventListener('click', () => { paintGate(); show(dlg.gate); });
   function boot() {
     const ident = $('#ident');
+    const deep = hashReel();                                           // a shared reel opens straight away
     let seen = false; try { seen = sessionStorage.getItem('vp.ident') === '1'; sessionStorage.setItem('vp.ident', '1'); } catch (e) { /* storage unavailable */ }
     const finish = () => {
       if (ident.dataset.done) return; ident.dataset.done = '1';
       document.body.classList.remove('is-booting'); ident.classList.add('is-out');
       setTimeout(() => ident.remove(), 700);
-      if (!profile) { paintGate(); show(dlg.gate); }
+      if (deep) openReels(deep); else if (!profile) { paintGate(); show(dlg.gate); }
     };
-    if (seen || reduceMotion) { finish(); return; }
+    if (seen || reduceMotion || deep) { finish(); return; }
     ident.classList.add('is-run');
     ident.addEventListener('click', finish);
     setTimeout(finish, 2600);
@@ -477,11 +615,23 @@
 
   /* ── one click handler for everything that opens something ── */
   let toastTimer = 0;
-  function toast(text) { const el = $('#toast'); el.textContent = text; el.classList.add('is-on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-on'), 2200); }
+  function toast(text) {
+    const el = $('#toast'), host = topDialog() || document.body;       // a dialog sits above the page, so the toast goes inside it
+    if (el.parentNode !== host) host.appendChild(el);
+    el.textContent = text; el.classList.add('is-on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('is-on'), 2200);
+  }
   document.addEventListener('click', (e) => {
     const t = e.target; if (!(t instanceof Element)) return;
     const hit = (sel) => t.closest(sel);
     let el;
+    if ((el = hit('[data-reels]'))) { e.preventDefault(); openReels(); return; }
+    if ((el = hit('[data-reel-open]'))) { openReels(el.dataset.reelOpen); return; }
+    if (hit('[data-reel-tap]')) { rl.userPaused = !rl.userPaused; syncReels(); return; }
+    if ((el = hit('[data-reel-do]'))) { reelDo(el.dataset.reelDo); return; }
+    if (hit('[data-reel-bag]')) { openBag(); return; }
+    if ((el = hit('[data-reel-like]'))) { const id = el.dataset.reelLike, i = likes.indexOf(id); if (i >= 0) likes.splice(i, 1); else likes.push(id); store.set('vp.likes', likes); paintReels(); return; }
+    if ((el = hit('[data-reel-share]'))) { shareReel(el.dataset.reelShare); return; }
+    if ((el = hit('[data-reel-more]'))) { const r = reelOf(el.dataset.reelMore); if (r.from === 'studio') openService('video'); else openTitle(r.from, false); return; }
     if ((el = hit('[data-flip]'))) { el.setAttribute('aria-pressed', String(el.getAttribute('aria-pressed') !== 'true')); return; }
     if ((el = hit('[data-good]'))) { takeGood(el.dataset.good); return; }
     if ((el = hit('[data-offer]'))) { takeOffer(el.dataset.offer); return; }
@@ -491,7 +641,7 @@
     if ((el = hit('[data-builder]'))) { openBuilder(el.dataset.builder || null); return; }
     if (hit('[data-quiz]')) { openQuiz(); return; }
     if ((el = hit('[data-close]'))) { el.closest('dialog').close(); return; }
-    if (t instanceof HTMLDialogElement && t !== dlg.gate) {            // a click on the backdrop
+    if (t instanceof HTMLDialogElement && t !== dlg.gate && t !== dlg.reels) {            // a click on the backdrop
       const r = (t.firstElementChild || t).getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) t.close();
     }
@@ -510,6 +660,7 @@
     if (dlg.builder.open) paintBuilder();
     if (dlg.quiz.open) paintQuiz();
     if (dlg.search.open) paintSearch();
+    if (rl.built) { paintReels(); Object.keys(rl.players).forEach((id) => { const p = rl.players[id]; p.o.lang = lang; if (!p.playing) p.draw(); }); }
     Object.values(hero.players).forEach((p) => { p.o.lang = lang; if (!p.playing) p.draw(); });
     if (theater) { theater.o.lang = lang; if (!theater.playing) theater.draw(); paintTheater(); }
   }

@@ -15,10 +15,10 @@
 
   /* ── who is browsing: decides the order of the shelves ─── */
   const PROFILES = [
-    { id: 'family', name: ['Family', 'Keluarga'], hint: ['Stories to read and watch together', 'Kisah untuk dibaca dan ditonton bersama'], img: 'assets/sahabat/cast/siti.webp', hero: 'sahabat', rows: ['originals', 'scenes', 'play', 'chapters', 'squad', 'goods', 'studio'] },
-    { id: 'school', name: ['Teacher', 'Guru'], hint: ['Classroom sets, quizzes and big books', 'Set bilik darjah, kuiz dan buku besar'], img: 'assets/feel/fokus.webp', hero: 'yusuf', rows: ['originals', 'play', 'scenes', 'chapters', 'goods', 'studio', 'squad'] },
-    { id: 'brand', name: ['Brand', 'Jenama'], hint: ['Print, packaging, merchandise and film', 'Cetakan, pembungkusan, cenderamata dan filem'], img: 'assets/budakbola/cast/mokhtar-20.webp', hero: 'budakbola', rows: ['studio', 'originals', 'goods', 'squad', 'scenes', 'chapters', 'play'] },
-    { id: 'agency', name: ['Agency', 'Agensi'], hint: ['Publications, campaigns and events', 'Penerbitan, kempen dan acara'], img: 'assets/sahabat/cast/tuah.webp', hero: 'yusuf', rows: ['studio', 'originals', 'scenes', 'chapters', 'play', 'goods', 'squad'] }
+    { id: 'family', name: ['Family', 'Keluarga'], hint: ['Stories to read and watch together', 'Kisah untuk dibaca dan ditonton bersama'], img: 'assets/sahabat/cast/siti.webp', hero: 'sahabat', rows: ['originals', 'reels', 'scenes', 'play', 'chapters', 'squad', 'goods', 'studio'] },
+    { id: 'school', name: ['Teacher', 'Guru'], hint: ['Classroom sets, quizzes and big books', 'Set bilik darjah, kuiz dan buku besar'], img: 'assets/feel/fokus.webp', hero: 'yusuf', rows: ['originals', 'reels', 'play', 'scenes', 'chapters', 'goods', 'studio', 'squad'] },
+    { id: 'brand', name: ['Brand', 'Jenama'], hint: ['Print, packaging, merchandise and film', 'Cetakan, pembungkusan, cenderamata dan filem'], img: 'assets/budakbola/cast/mokhtar-20.webp', hero: 'budakbola', rows: ['studio', 'reels', 'originals', 'goods', 'squad', 'scenes', 'chapters', 'play'] },
+    { id: 'agency', name: ['Agency', 'Agensi'], hint: ['Publications, campaigns and events', 'Penerbitan, kempen dan acara'], img: 'assets/sahabat/cast/tuah.webp', hero: 'yusuf', rows: ['studio', 'reels', 'originals', 'scenes', 'chapters', 'play', 'goods', 'squad'] }
   ];
 
   /* ── YUSUF: the 15 chapters ────────────────────────────── */
@@ -174,7 +174,9 @@
     en: {
       'ident.line': 'Stories. Print. Film.',
       'gate.title': 'Who’s creating today?', 'gate.lead': 'Pick one. The shelves rearrange around what you need.', 'gate.switch': 'Switch profile',
-      'nav.home': 'Home', 'nav.originals': 'Originals', 'nav.studio': 'Studio', 'nav.shop': 'Shop', 'nav.about': 'About',
+      'nav.home': 'Home', 'nav.originals': 'Originals', 'nav.studio': 'Studio', 'nav.shop': 'Shop', 'nav.about': 'About', 'nav.reels': 'Reels',
+      'reels.title': 'Reels', 'row.reels': 'Reels', 'row.reelsHint': 'Short clips from the Originals. Swipe, watch, add to bag.', 'reels.open': 'Open Reels', 'reels.close': 'Close Reels', 'reels.prev': 'Previous reel', 'reels.next': 'Next reel', 'reels.watch': 'Watch reel: {name}',
+      'reels.like': 'Like', 'reels.liked': 'Liked', 'reels.share': 'Share', 'reels.more': 'Details', 'reels.copied': 'Link copied', 'reels.inBag': 'In your bag', 'reels.viewBag': 'View bag', 'reels.read': 'Read the preview', 'reels.start': 'Start your project', 'reels.pause': 'Pause the reel', 'reels.play': 'Play the reel', 'reels.studio': 'Visual Production Studio', 'reels.shareText': '{name} on Visual Production', 'search.reel': 'Reel',
       'bb.play': 'Play trailer', 'bb.more': 'More info', 'bb.pause': 'Pause the trailer', 'bb.resume': 'Play the trailer', 'bb.soundOn': 'Turn sound on', 'bb.soundOff': 'Turn sound off', 'bb.show': 'Show {name}',
       'film.pause': 'Pause', 'film.play': 'Play', 'film.replay': 'Replay',
       'row.originals': 'VP Originals', 'row.originalsHint': 'Stories developed, printed and filmed in-house',
@@ -214,7 +216,9 @@
     ms: {
       'ident.line': 'Kisah. Cetakan. Filem.',
       'gate.title': 'Siapa yang berkarya hari ini?', 'gate.lead': 'Pilih satu. Rak akan disusun mengikut keperluan anda.', 'gate.switch': 'Tukar profil',
-      'nav.home': 'Utama', 'nav.originals': 'Original', 'nav.studio': 'Studio', 'nav.shop': 'Kedai', 'nav.about': 'Tentang',
+      'nav.home': 'Utama', 'nav.originals': 'Original', 'nav.studio': 'Studio', 'nav.shop': 'Kedai', 'nav.about': 'Tentang', 'nav.reels': 'Reels',
+      'reels.title': 'Reels', 'row.reels': 'Reels', 'row.reelsHint': 'Klip pendek daripada siri Original. Leret, tonton, tambah ke beg.', 'reels.open': 'Buka Reels', 'reels.close': 'Tutup Reels', 'reels.prev': 'Reel sebelumnya', 'reels.next': 'Reel seterusnya', 'reels.watch': 'Tonton reel: {name}',
+      'reels.like': 'Suka', 'reels.liked': 'Disukai', 'reels.share': 'Kongsi', 'reels.more': 'Butiran', 'reels.copied': 'Pautan disalin', 'reels.inBag': 'Dalam beg anda', 'reels.viewBag': 'Lihat beg', 'reels.read': 'Baca pratonton', 'reels.start': 'Mulakan projek anda', 'reels.pause': 'Jeda reel', 'reels.play': 'Main reel', 'reels.studio': 'Studio Visual Production', 'reels.shareText': '{name} di Visual Production', 'search.reel': 'Reel',
       'bb.play': 'Main treler', 'bb.more': 'Maklumat lanjut', 'bb.pause': 'Jeda treler', 'bb.resume': 'Main treler', 'bb.soundOn': 'Hidupkan bunyi', 'bb.soundOff': 'Matikan bunyi', 'bb.show': 'Papar {name}',
       'film.pause': 'Jeda', 'film.play': 'Main', 'film.replay': 'Main semula',
       'row.originals': 'VP Original', 'row.originalsHint': 'Kisah yang dibangunkan, dicetak dan difilemkan sendiri',

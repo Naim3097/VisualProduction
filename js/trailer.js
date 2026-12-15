@@ -8,12 +8,16 @@
  *   paint  storybook paintings: slow camera, drifting light, fireflies at dusk
  *   ink    manga line art: hard cuts, speed lines, halftone, impact flashes
  *
- * The films themselves are defined at the bottom of this file.
+ * The films themselves are defined at the bottom of this file. A film is 1280 x 720 unless it
+ * sets its own w and h: the vertical reels in js/reels.js are 720 x 1280 and use this same engine.
  */
 (function (global) {
   'use strict';
 
-  const W = 1280, H = 720, BAR = 62;
+  let W = 1280, H = 720;                                                 // the frame of the film being painted
+  const BAR = 62, LAYERS = {};
+  const frame = (film) => { W = film.w || 1280; H = film.h || 720; };
+  const layer = () => { const k = W + 'x' + H; return LAYERS[k] || (LAYERS[k] = makeCanvas(W, H)); };
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, k) => a + (b - a) * k;
   const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -29,7 +33,7 @@
   const noise = (x, s) => { const i = Math.floor(x), f = x - i; return lerp(hash(i, s), hash(i + 1, s), f * f * (3 - 2 * f)); };
 
   const FILMS = {};
-  let GRAIN = null, DOT = null, LAYER = null;
+  let GRAIN = null, DOT = null;
 
   function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function loadImage(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Could not load ' + src)); im.src = src; }); }
@@ -44,7 +48,6 @@
     const g = DOT.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,0.45)'); r.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0, 0, 64, 64);
-    LAYER = makeCanvas(W, H);
   }
 
   function define(id, def) {
@@ -65,6 +68,7 @@
     const files = {};
     film.shots.forEach((s) => { files[s.img] = true; });
     Object.values(film.extras || {}).forEach((f) => { files[f] = true; });
+    (film.stickers || []).forEach((st) => { files[st.img] = true; });
     film.ready = Promise.all(Object.keys(files).map((f) => loadImage(base + f).then((im) => { film.img[f] = im; }))).then(() => { shared(); return film; });
     return film.ready;
   }
@@ -191,25 +195,48 @@
 
   /* ── type ──────────────────────────────────────────────── */
   function caption(c, film, t, cap, text) {
-    const loud = !!cap.loud, ink = film.look === 'ink';
-    const words = text.split(' '), out = seg(t, cap.b - 0.35, cap.b), y = (cap.y || 0.86) * H;
+    const loud = !!cap.loud, head = cap.kind === 'head', ink = film.look === 'ink', tall = H > W;
+    const words = text.split(' '), out = seg(t, cap.b - 0.35, cap.b), y = (cap.y || (tall ? 0.66 : 0.86)) * H;
+    const px = loud ? (tall ? 88 : 78) : head ? 70 : ink ? (tall ? 50 : 44) : (tall ? 52 : 46);
     c.save();
-    c.font = loud ? '900 78px Archivo, "Arial Black", sans-serif' : ink ? 'italic 800 44px Archivo, "Arial Black", sans-serif' : 'italic 400 46px Fraunces, Georgia, serif';
+    c.font = loud || head ? '900 ' + px + 'px Archivo, "Arial Black", sans-serif' : ink ? 'italic 800 ' + px + 'px Archivo, "Arial Black", sans-serif' : 'italic ' + (tall ? 600 : 400) + ' ' + px + 'px Fraunces, Georgia, serif';
     c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
-    const gap = c.measureText(' ').width * 1.05, widths = words.map((w) => c.measureText(w).width);
-    let x = (W - widths.reduce((a, b) => a + b, 0) - gap * (words.length - 1)) / 2;
-    for (let i = 0; i < words.length; i++) {
-      const p = EASE.out(clamp((t - cap.a - i * (loud ? 0.05 : 0.11)) / 0.5)), alpha = p * (1 - out);
-      let dy = (1 - p) * 16, dx = 0;
-      if (loud) { dx = (noise(t * 26 + i * 7.1, 11) - 0.5) * 12; dy += (noise(t * 22 + i * 3.7, 12) - 0.5) * 12; }
-      if (alpha > 0) {
-        c.globalAlpha = alpha;
-        if (ink || loud) { c.strokeStyle = '#0a0a0c'; c.lineWidth = loud ? 14 : 9; c.strokeText(words[i], x + dx, y + dy); }
-        else { c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 22; c.shadowOffsetY = 2; }
-        c.fillStyle = loud ? '#ffe45c' : '#ffffff'; c.fillText(words[i], x + dx, y + dy);
-      }
-      x += widths[i] + gap;
-    }
+    const gap = c.measureText(' ').width * 1.05, widths = words.map((w) => c.measureText(w).width), max = W * (tall ? 0.74 : 0.94);
+    const lines = [[]]; let run = 0;
+    words.forEach((w, i) => { const add = (run ? gap : 0) + widths[i]; if (run && run + add > max) { lines.push([i]); run = widths[i]; } else { lines[lines.length - 1].push(i); run += add; } });
+    lines.forEach((line, li) => {
+      let x = (W - line.reduce((a, i) => a + widths[i], 0) - gap * (line.length - 1)) / 2;
+      const ly = y - (lines.length - 1 - li) * px * 1.16;
+      line.forEach((i) => {
+        const p = EASE.out(clamp((t - cap.a - i * (loud ? 0.05 : 0.11)) / 0.5)), alpha = p * (1 - out);
+        let dy = (1 - p) * 16, dx = 0;
+        if (loud) { dx = (noise(t * 26 + i * 7.1, 11) - 0.5) * 12; dy += (noise(t * 22 + i * 3.7, 12) - 0.5) * 12; }
+        if (alpha > 0) {
+          c.globalAlpha = alpha;
+          if (ink || loud || head) { c.strokeStyle = '#0a0a0c'; c.lineWidth = loud ? 14 : head ? 12 : 9; c.strokeText(words[i], x + dx, ly + dy); }
+          else {
+            c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 22; c.shadowOffsetY = 2;
+            if (tall) { c.strokeStyle = 'rgba(10,10,12,0.66)'; c.lineWidth = 8; c.strokeText(words[i], x + dx, ly + dy); }   // a phone screen is read at arm's length
+          }
+          c.fillStyle = loud ? '#ffe45c' : '#ffffff'; c.fillText(words[i], x + dx, ly + dy);
+        }
+        x += widths[i] + gap;
+      });
+    });
+    c.restore();
+  }
+  function wordCard(c, t, cap, lang) {                                   // a word that lands, then what it means
+    const k = EASE.back(seg(t, cap.a, cap.a + 0.4)), out = 1 - seg(t, cap.b - 0.3, cap.b), y = (cap.y || 0.62) * H;
+    let px = 118;
+    c.save(); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+    c.font = '900 ' + px + 'px Archivo, "Arial Black", sans-serif';
+    const wide = c.measureText(cap.word).width; if (wide > W * 0.74) { px = Math.floor(px * W * 0.74 / wide); c.font = '900 ' + px + 'px Archivo, "Arial Black", sans-serif'; }
+    c.translate(W / 2, y); c.save(); c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k); c.globalAlpha = clamp(k * 1.5) * out;
+    c.strokeStyle = '#0a0a0c'; c.lineWidth = 16; c.strokeText(cap.word, 0, 0); c.fillStyle = '#ffe45c'; c.fillText(cap.word, 0, 0); c.restore();
+    const a = EASE.out(seg(t, cap.a + 0.5, cap.a + 1.0)), means = cap.means[lang === 'ms' ? 1 : 0];
+    c.globalAlpha = a * out; c.font = 'italic 600 56px Fraunces, Georgia, serif'; c.shadowColor = 'rgba(0,0,0,0.85)'; c.shadowBlur = 22; c.shadowOffsetY = 2;
+    c.strokeStyle = 'rgba(10,10,12,0.66)'; c.lineWidth = 8; c.strokeText(means, 0, 82 + (1 - a) * 12);
+    c.fillStyle = '#fff'; c.fillText(means, 0, 82 + (1 - a) * 12);
     c.restore();
   }
   function endCard(c, film, t, lang) {
@@ -222,18 +249,20 @@
     c.drawImage(logo, -lw / 2, -lh / 2, lw, lh); c.restore();
     if (film.look === 'ink') { const r = EASE.out(seg(t, e.a + 0.35, e.a + 0.9)); c.fillStyle = '#d7202f'; c.fillRect(W / 2 - 230 * r, H * (e.y || 0.46) + lh / 2 + 18, 460 * r, 8); }
     const line = e[lang] || e.en, a = EASE.out(seg(t, e.a + 0.7, e.a + 1.5));
-    c.save(); c.globalAlpha = a; c.font = '700 21px Figtree, system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
-    try { c.letterSpacing = '5px'; } catch (err) { /* older browsers */ }
+    c.save(); c.globalAlpha = a; c.font = '700 ' + (H > W ? 27 : 21) + 'px Figtree, system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#fff';
+    try { c.letterSpacing = (H > W ? 4 : 5) + 'px'; } catch (err) { /* older browsers */ }
+    const fit = W * (H > W ? 0.74 : 0.9) / c.measureText(line.toUpperCase()).width; if (fit < 1) c.font = '700 ' + Math.floor((H > W ? 27 : 21) * fit) + 'px Figtree, system-ui, sans-serif';
     c.shadowColor = 'rgba(0,0,0,0.8)'; c.shadowBlur = 14;
-    c.fillText(line.toUpperCase(), W / 2, H * (e.y || 0.46) + lh / 2 + 76); c.restore();
+    c.fillText(line.toUpperCase(), W / 2, H * (e.y || 0.46) + lh / 2 + (H > W ? 92 : 76)); c.restore();
   }
   function stickers(c, film, t) {
     (film.stickers || []).forEach((st) => {
       if (t < st.a || t > st.b) return;
       const img = film.img[st.img], k = EASE.back(seg(t, st.a, st.a + 0.22)), out = 1 - seg(t, st.b - 0.2, st.b);
       const w = st.w * W, h = w * img.height / img.width;
-      c.save(); c.globalAlpha = out; c.translate(st.x * W, st.y * H); c.rotate((st.rot || 0) + (noise(t * 20, 3) - 0.5) * 0.05); c.scale(k, k);
-      c.shadowColor = '#0a0a0c'; c.shadowBlur = 0; c.shadowOffsetX = 5; c.shadowOffsetY = 5;
+      c.save(); c.globalAlpha = out; c.translate(st.x * W, st.y * H + (st.soft ? Math.sin(t * 2.2) * 10 : 0)); c.rotate((st.rot || 0) + (st.soft ? Math.sin(t * 1.3) * 0.03 : (noise(t * 20, 3) - 0.5) * 0.05)); c.scale(k, k);
+      if (st.soft) { c.shadowColor = 'rgba(0,0,0,0.55)'; c.shadowBlur = 36; c.shadowOffsetY = 16; }                // a cut-out floating over a painting
+      else { c.shadowColor = '#0a0a0c'; c.shadowBlur = 0; c.shadowOffsetX = 5; c.shadowOffsetY = 5; }
       c.drawImage(img, -w / 2, -h / 2, w, h); c.restore();
     });
   }
@@ -241,26 +270,27 @@
   function renderFrame(film, c, t, o) {
     o = o || {};
     t = clamp(t, 0, film.dur - 0.0001);
+    frame(film);
     c.setTransform(1, 0, 0, 1, 0, 0);
     let older = null, newer = null;
     for (const s of film.shots) if (t >= s.t0 && t < s.t1) { if (!older) older = s; else newer = s; }
     paintShot(c, film, older, t);
     if (newer) {
-      const lx = LAYER.getContext('2d');
+      const lx = layer().getContext('2d');
       paintShot(lx, film, newer, t);
-      c.save(); c.globalAlpha = EASE.smooth(seg(t, newer.t0, newer.t0 + newer.xin)); c.drawImage(LAYER, 0, 0); c.restore();
+      c.save(); c.globalAlpha = EASE.smooth(seg(t, newer.t0, newer.t0 + newer.xin)); c.drawImage(layer(), 0, 0); c.restore();
     }
     stickers(c, film, t);
     const lang = o.lang === 'ms' ? 'ms' : 'en';
     if (!o.clean) {                                                    // the billboard shows the picture only; the page sets the type
-      for (const cap of film.captions) if (t >= cap.a && t < cap.b) caption(c, film, t, cap, cap[lang]);
+      for (const cap of film.captions) if (t >= cap.a && t < cap.b) { if (cap.word) wordCard(c, t, cap, lang); else caption(c, film, t, cap, cap[lang]); }
       endCard(c, film, t, lang);
     }
     const f = Math.floor(t * 24);
     c.save(); c.globalCompositeOperation = 'overlay'; c.globalAlpha = film.look === 'ink' ? 0.16 : 0.1;
     c.translate(-Math.floor(hash(f, 3) * 256), -Math.floor(hash(f, 4) * 256)); c.fillStyle = c.createPattern(GRAIN[f % GRAIN.length], 'repeat'); c.fillRect(0, 0, W + 256, H + 256);
     c.restore();
-    wash(c, '#000', 1 - EASE.smooth(seg(t, 0, 0.7)));
+    wash(c, '#000', 1 - EASE.smooth(seg(t, 0, film.fadeIn || 0.7)));
     wash(c, '#000', EASE.smooth(seg(t, film.dur - (o.loop ? 0.35 : 0.6), film.dur)));
     if (o.bars) { c.fillStyle = '#000'; c.fillRect(0, 0, W, BAR); c.fillRect(0, H - BAR, W, BAR); }
   }
@@ -339,7 +369,7 @@
   class Player {
     constructor(canvas, id, opts) {
       this.film = FILMS[id]; this.DUR = this.film.dur;
-      this.canvas = canvas; canvas.width = W; canvas.height = H;
+      frame(this.film); this.canvas = canvas; canvas.width = W; canvas.height = H;
       this.ctx = canvas.getContext('2d', { alpha: false });
       this.o = Object.assign({ bars: false, loop: true, clean: false, lang: 'en' }, opts);
       this.t = 0; this.playing = false; this.muted = true;
@@ -393,7 +423,7 @@
     }
   }
 
-  global.VPTrailer = { W, H, FILMS, define, load, loadFonts, renderFrame, buildScore, ensureAudio, Player };
+  global.VPTrailer = { W: 1280, H: 720, FILMS, define, load, loadFonts, renderFrame, buildScore, ensureAudio, Player };
 
   /* ══ SAHABAT YANG SETIA — 30 seconds ═══════════════════════
    * cam = [focusX, focusY, zoom] in the picture; xin = cross-dissolve length. */

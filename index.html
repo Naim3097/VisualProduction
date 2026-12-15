@@ -10,8 +10,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Visual Production">
 <meta property="og:description" content="Original stories, short films and the print studio behind them. Watch a trailer, then order the book, the merchandise or your own production.">
-<meta property="og:url" content="https://naim3097.github.io/VisualProduction/">
-<meta property="og:image" content="https://naim3097.github.io/VisualProduction/assets/vp/share.jpg">
+<meta property="og:url" content="https://visualproduction.vercel.app/">
+<meta property="og:image" content="https://visualproduction.vercel.app/assets/vp/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -45,6 +45,11 @@
     <symbol id="i-brief" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6V2Zm2 2v16h10V8h-4V4H8Zm2 7h6v2h-6v-2Zm0 4h6v2h-6v-2Z" fill="currentColor"/></symbol>
     <symbol id="i-flip" viewBox="0 0 24 24"><path d="M7 7h9.200l-2.600-2.600L15 3l5 5-5 5-1.400-1.400L16.200 9H7a3 3 0 0 0-3 3H2a5 5 0 0 1 5-5Zm10 10H7.800l2.600 2.600L9 21l-5-5 5-5 1.400 1.400L7.800 15H17a3 3 0 0 0 3-3h2a5 5 0 0 1-5 5Z" fill="currentColor"/></symbol>
     <!-- registration mark from a print sheet: used as the platform's small ornament -->
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.500 3.900 12.400a5 5 0 0 1 7.100-7.100l1 1 1-1a5 5 0 0 1 7.100 7.100L12 20.500Z" fill="currentColor"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M14 4.500 21.500 11 14 17.500v-3.900c-5 0-8.500 1.500-11 5.400 1-6 4.500-10 11-10.900V4.500Z" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m12 6.500 9 9-1.400 1.400-7.600-7.600-7.600 7.600L3 15.500l9-9Z" fill="currentColor"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m12 17.500-9-9 1.400-1.400 7.600 7.600 7.600-7.600L21 8.500l-9 9Z" fill="currentColor"/></symbol>
+    <symbol id="i-reels" viewBox="0 0 24 24"><path d="M7 2h10a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7Zm3 4.500 5.500 3.500-5.500 3.500v-7Z" fill="currentColor" fill-rule="evenodd"/></symbol>
     <symbol id="i-reg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="1.500"/></symbol>
   </defs>
 </svg>
@@ -75,6 +80,7 @@
   </a>
   <nav class="nav__links" aria-label="Sections">
     <a href="#top" data-i18n="nav.home">Home</a>
+    <a href="#reels" data-reels data-i18n="nav.reels">Reels</a>
     <a href="#row-originals" data-i18n="nav.originals">Originals</a>
     <a href="#row-studio" data-i18n="nav.studio">Studio</a>
     <a href="#row-goods" data-i18n="nav.shop">Shop</a>
@@ -90,6 +96,7 @@
     <button type="button" class="nav__avatar" id="profileOpen" data-i18n-aria="gate.switch" aria-label="Switch profile"><img id="profileImg" src="assets/sahabat/cast/siti.webp" alt="" width="36" height="36"></button>
   </div>
 </header>
+<button type="button" class="fab" data-reels><svg width="20" height="20" aria-hidden="true"><use href="#i-reels"/></svg><span data-i18n="nav.reels">Reels</span></button>
 
 <main id="top">
   <!-- Billboard: the three Originals take turns, each playing its trailer -->
@@ -318,11 +325,25 @@
   </div>
 </dialog>
 
+<dialog class="reels" id="reels" aria-labelledby="reelsTitle">
+  <div class="reels__top">
+    <h2 id="reelsTitle"><svg width="22" height="22" aria-hidden="true"><use href="#i-reels"/></svg><span data-i18n="reels.title">Reels</span></h2>
+    <button type="button" class="round" id="reelsSound" aria-label="Turn sound on" aria-pressed="false"></button>
+    <button type="button" class="round" data-close data-i18n-aria="reels.close" aria-label="Close Reels"><svg width="20" height="20" aria-hidden="true"><use href="#i-close"/></svg></button>
+  </div>
+  <div class="reels__feed" id="reelsFeed" tabindex="0" aria-labelledby="reelsTitle"></div>
+  <div class="reels__nav">
+    <button type="button" class="round" id="reelsPrev" data-i18n-aria="reels.prev" aria-label="Previous reel"><svg width="20" height="20" aria-hidden="true"><use href="#i-up"/></svg></button>
+    <button type="button" class="round" id="reelsNext" data-i18n-aria="reels.next" aria-label="Next reel"><svg width="20" height="20" aria-hidden="true"><use href="#i-down"/></svg></button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="js/film.js"></script>
 <script src="js/trailer.js"></script>
 <script src="js/catalog.js"></script>
+<script src="js/reels.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
