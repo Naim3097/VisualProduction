@@ -50,6 +50,8 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="m12 6.500 9 9-1.400 1.400-7.600-7.600-7.600 7.600L3 15.500l9-9Z" fill="currentColor"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m12 17.500-9-9 1.400-1.400 7.600 7.600 7.600-7.600L21 8.500l-9 9Z" fill="currentColor"/></symbol>
     <symbol id="i-reels" viewBox="0 0 24 24"><path d="M7 2h10a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm0 2a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1H7Zm3 4.500 5.500 3.500-5.500 3.500v-7Z" fill="currentColor" fill-rule="evenodd"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 4h6v2H6v4H4V4Zm10 0h6v6h-2V6h-4V4ZM4 14h2v4h4v2H4v-6Zm14 0h2v6h-6v-2h4v-4Z" fill="currentColor"/></symbol>
+    <symbol id="i-full-exit" viewBox="0 0 24 24"><path d="M8 4h2v6H4V8h4V4Zm6 0h2v4h4v2h-6V4ZM4 14h6v6H8v-4H4v-2Zm10 0h6v2h-4v4h-2v-6Z" fill="currentColor"/></symbol>
     <symbol id="i-reg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M12 2v20M2 12h20" stroke="currentColor" stroke-width="1.500"/></symbol>
   </defs>
 </svg>
@@ -81,6 +83,7 @@
   <nav class="nav__links" aria-label="Sections">
     <a href="#top" data-i18n="nav.home">Home</a>
     <a href="#reels" data-reels data-i18n="nav.reels">Reels</a>
+    <a href="#row-films" data-i18n="nav.films">Films</a>
     <a href="#row-originals" data-i18n="nav.originals">Originals</a>
     <a href="#row-studio" data-i18n="nav.studio">Studio</a>
     <a href="#row-goods" data-i18n="nav.shop">Shop</a>
@@ -99,7 +102,7 @@
 <button type="button" class="fab" data-reels><svg width="20" height="20" aria-hidden="true"><use href="#i-reels"/></svg><span data-i18n="nav.reels">Reels</span></button>
 
 <main id="top">
-  <!-- Billboard: the three Originals take turns, each playing its trailer -->
+  <!-- Billboard: the titles take turns, each playing its trailer or an excerpt from the film -->
   <section class="bb" id="bb" aria-roledescription="carousel" aria-labelledby="bbTitle">
     <div class="bb__screens" id="bbScreens" aria-hidden="true"></div>
     <div class="bb__scrim"></div>
@@ -155,20 +158,24 @@
     <span data-i18n="foot.hours">Monday to Friday, 9:00 am to 6:00 pm</span>
   </address>
   <p class="foot__note" data-i18n="foot.preview">Preview build. Payments are not connected, so nothing is charged.</p>
-  <p class="foot__note" data-i18n="foot.rights">Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). YUSUF and Budak Bola are shown as works in development.</p>
+  <p class="foot__note" data-i18n="foot.rights">Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). The YUSUF e-book and Budak Bola are shown as works in development. Istimewa is presented by Triple Ace Studio.</p>
 </footer>
 
-<!-- Title page: trailer, details, scenes, cast -->
+<!-- Title page: the film or its trailer, details, scenes or chapters, cast and credits -->
 <dialog class="modal" id="title" aria-labelledby="titleName">
   <div class="modal__inner">
-    <div class="modal__media">
+    <div class="modal__media" id="stage">
       <canvas id="theater" width="1280" height="720" role="img" aria-label="Trailer"></canvas>
+      <video id="theaterFilm" width="1280" height="720" playsinline preload="metadata" aria-label="Film" hidden></video>
+      <button type="button" class="modal__big" id="thBig" data-i18n-aria="film.play" aria-label="Play" hidden><svg width="38" height="38"><use href="#i-play"/></svg></button>
+      <div class="modal__fail" id="thFail" role="alert" hidden><p data-i18n="film.fail">The film could not load. Check your connection and try again.</p><button type="button" class="btn btn--small btn--primary" id="thRetry"><svg width="16" height="16"><use href="#i-replay"/></svg><span data-i18n="film.retry">Try again</span></button></div>
       <button type="button" class="round modal__close" data-close data-i18n-aria="ui.close" aria-label="Close"><svg width="20" height="20"><use href="#i-close"/></svg></button>
       <div class="player">
-        <button type="button" class="round round--solid" id="thPlay" aria-label="Pause"><svg width="20" height="20"><use href="#i-pause"/></svg></button>
-        <input type="range" id="thSeek" min="0" max="15" step="0.01" value="0" aria-label="Trailer position">
+        <button type="button" class="round round--solid" id="thPlay" autofocus aria-label="Pause"><svg width="20" height="20"><use href="#i-pause"/></svg></button>
+        <input type="range" id="thSeek" min="0" max="15" step="0.01" value="0" data-i18n-aria="film.position" aria-label="Position in the film">
         <output id="thTime" for="thSeek">0:00 / 0:15</output>
         <button type="button" class="round" id="thSound" aria-label="Turn sound on" aria-pressed="false"><svg width="20" height="20"><use href="#i-sound-off"/></svg></button>
+        <button type="button" class="round" id="thFull" aria-label="Full screen"><svg width="20" height="20"><use href="#i-full"/></svg></button>
       </div>
     </div>
     <div class="modal__body">
@@ -186,7 +193,9 @@
       <ol class="eps" id="titleEps"></ol>
       <h3 class="modal__sub" data-i18n="title.cast">Cast</h3>
       <ul class="castrow" id="titleCast"></ul>
-      <h3 class="modal__sub" data-i18n="title.shelf">From screen to shelf</h3>
+      <h3 class="modal__sub" id="titleCrewHead" data-i18n="film.credits">Film credits</h3>
+      <dl class="facts facts--crew" id="titleCrew"></dl>
+      <h3 class="modal__sub" id="titleGoodsHead" data-i18n="title.shelf">From screen to shelf</h3>
       <div class="minis" id="titleGoods"></div>
       <p class="credit" id="titleCredit"></p>
     </div>
@@ -344,6 +353,7 @@
 <script src="js/trailer.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/reels.js"></script>
+<script src="js/video.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

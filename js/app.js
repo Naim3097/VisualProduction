@@ -1,11 +1,12 @@
 /* Visual Production — the interface: ident, profiles, billboard, shelves, title pages,
  * reader, studio pages, project builder, bag, search and the quiz.
- * What it shows comes from js/catalog.js; the films come from js/film.js and js/trailer.js. */
+ * What it shows comes from js/catalog.js. Finished films play as files through js/video.js;
+ * trailers are drawn by js/film.js and js/trailer.js. */
 (function () {
   'use strict';
 
   const { STORE, PROFILES, TITLES, SERVICES, INCLUDED, GOODS, QUIZ, VOCAB, FEELINGS, I18N } = window.VP;
-  const F = window.YusufFilm, T = window.VPTrailer, REELS = window.VP_REELS || [];
+  const F = window.YusufFilm, T = window.VPTrailer, V = window.VPVideo, REELS = window.VP_REELS || [];
 
   /* ── helpers ───────────────────────────────────────────── */
   const $ = (sel, root) => (root || document).querySelector(sel);
@@ -29,19 +30,20 @@
   let profile = PROFILES.find((p) => p.id === store.get('vp.profile', '')) || null;
   const activeProfile = () => profile || PROFILES[0];
 
-  /* ── films: one interface over the two engines ─────────── */
+  /* ── drawn trailers: one interface over the two engines ── */
   const filmLoad = (id) => (id === 'yusuf' ? F.load('assets/') : T.load(id, 'assets/'));
   const filmFonts = () => Promise.all([F.loadFonts(), T.loadFonts()]);
   function makePlayer(canvas, id, opts) {
     if (id === 'yusuf') { const p = new F.Player(canvas, opts); p.DUR = F.DUR; return p; }
     return new T.Player(canvas, id, opts);
   }
-  let soundOn = false;
+  let soundOn = false, soundChosen = false;                            // soundChosen: the visitor has used a sound button
+  const wantSound = () => { if (!soundChosen) { soundOn = true; paintHeroControls(); } };   // pressing play on a film asks for its sound
 
   /* ── dialogs ───────────────────────────────────────────── */
   const dlg = { gate: $('#gate'), title: $('#title'), reader: $('#reader'), service: $('#service'), builder: $('#builder'), bag: $('#bag'), search: $('#search'), quiz: $('#quiz'), reels: $('#reels') };
   const dialogs = Object.values(dlg);
-  const hero = { slide: 0, order: [], players: {}, userPaused: reduceMotion, onScreen: true, modal: false };
+  const hero = { slide: 0, order: [], players: {}, userPaused: reduceMotion || !!(navigator.connection && navigator.connection.saveData), onScreen: true, modal: false };
   function show(dialog) {
     dialogs.forEach((d) => { if (d !== dialog && d.open && d !== dlg.reels) d.close(); });   // the reels feed stays underneath, paused
     hero.modal = true; syncHero();
@@ -62,30 +64,45 @@
   function buildHero() {
     const first = activeProfile().hero;
     hero.order = [first].concat(TITLES.map((t) => t.id).filter((id) => id !== first));
-    Object.values(hero.players).forEach((p) => p.pause());
+    Object.values(hero.players).forEach((p) => { p.pause(); if (p.destroy) p.destroy(); });
     hero.players = {}; hero.slide = 0;
     bb.screens.innerHTML = hero.order.map((id, i) => {
       const t = titleOf(id);
-      return '<div class="bb__screen' + (i === 0 ? ' is-on' : '') + (t.ink ? ' bb__screen--ink' : '') + '" data-screen="' + id + '"><img src="' + t.key + '" alt="" width="1920" height="1080"><canvas width="1280" height="720"></canvas></div>';
+      return '<div class="bb__screen' + (i === 0 ? ' is-on' : '') + (t.ink ? ' bb__screen--ink' : '') + '" data-screen="' + id + '"><img src="' + t.key + '" alt="" width="1920" height="1080">' + (t.video ? '<video muted playsinline preload="none" tabindex="-1"></video>' : '') + (t.film ? '<canvas width="1280" height="720"></canvas>' : '') + '</div>';
     }).join('');
     bb.pips.innerHTML = hero.order.map((id, i) => '<button type="button" role="tab" class="pip" data-pip="' + i + '" aria-selected="' + (i === 0) + '"><i></i><span>' + esc(titleOf(id).short) + '</span></button>').join('');
-    hero.order.forEach((id) => {
-      filmLoad(id).then(() => {
-        const screen = $('[data-screen="' + id + '"]', bb.screens); if (!screen) return;
-        const p = makePlayer($('canvas', screen), id, { loop: false, clean: true, lang: lang });
-        p.ontime = (t) => { const pip = $('[data-pip="' + hero.order.indexOf(id) + '"] i', bb.pips); if (pip) pip.style.transform = 'scaleX(' + (t / p.DUR).toFixed(4) + ')'; };
-        p.onend = () => { if (hero.order[hero.slide] === id) goSlide(hero.slide + 1); };
-        hero.players[id] = p;
-        p.t = reduceMotion ? p.DUR * 0.45 : 0; p.draw();
-        screen.classList.add('is-ready');
-        syncHero();
-      }).catch(() => { /* the still key art stays in place */ });
-    });
     paintHero();
+    hero.order.forEach((id) => { if (titleOf(id).video) filmHero(id); else drawnHero(id); });
+  }
+  function joinHero(id, p) {
+    p.ontime = (t) => { const pip = $('[data-pip="' + hero.order.indexOf(id) + '"] i', bb.pips); if (pip) pip.style.transform = 'scaleX(' + Math.min(1, t / p.DUR).toFixed(4) + ')'; };
+    p.onend = () => { if (hero.order[hero.slide] === id) goSlide(hero.slide + 1); };
+    hero.players[id] = p;
+  }
+  function filmHero(id) {                                              // an excerpt from the film; nothing downloads until its slide plays
+    const screen = $('[data-screen="' + id + '"]', bb.screens), film = titleOf(id).video;
+    const p = new V.Player($('video', screen), film.preview, { dur: film.previewDur, lang: lang });
+    joinHero(id, p);
+    p.onready = () => screen.classList.add('is-film');
+    p.onblocked = (hadSound) => { if (hadSound) soundOn = false; else hero.userPaused = true; paintHeroControls(); };
+    p.onfail = () => { delete hero.players[id]; screen.classList.remove('is-film'); if (titleOf(id).film) drawnHero(id); };
+    syncHero();
+  }
+  function drawnHero(id) {
+    const screen = $('[data-screen="' + id + '"]', bb.screens);
+    filmLoad(id).then(() => {
+      if (!screen.isConnected) return;                                 // the billboard was rebuilt for another profile
+      const p = makePlayer($('canvas', screen), id, { loop: false, clean: true, lang: lang });
+      joinHero(id, p);
+      p.t = reduceMotion ? p.DUR * 0.45 : 0; p.draw();
+      screen.classList.add('is-ready');
+      syncHero();
+    }).catch(() => { /* the still key art stays in place */ });
   }
   function paintHero() {
     const t = titleOf(hero.order[hero.slide]);
-    $('#bbKind').textContent = L(t.kind);
+    $('#bbKind').textContent = L(t.kind); $('#bb .tag__vp').hidden = !!t.guest;
+    $('#bbPlay span').textContent = tr(t.video ? 'bb.watch' : 'bb.play');
     $('#bbTitle').innerHTML = '<img src="' + t.logo + '" alt="' + esc(t.name) + '" style="--w:' + t.logoW + 'px">';
     $('#bbMeta').innerHTML = t.meta.map((m) => '<span>' + esc(L(m)) + '</span>').join('') + t.badges.map((b) => '<span class="badge">' + esc(b) + '</span>').join('');
     $('#bbSyn').textContent = L(t.syn);
@@ -120,9 +137,10 @@
     const jobs = [p && !hero.modal ? p.setMuted(!on) : null, theater ? theater.setMuted(!on) : null, reel ? reel.setMuted(!on) : null].filter(Boolean);
     Promise.all(jobs).catch(() => { soundOn = false; paintHeroControls(); });
   }
+  const toggleSound = () => { soundChosen = true; setSound(!soundOn); };
   bb.pips.addEventListener('click', (e) => { const pip = e.target.closest('[data-pip]'); if (pip) goSlide(Number(pip.dataset.pip)); });
   bb.pause.addEventListener('click', () => { hero.userPaused = !hero.userPaused; paintHeroControls(); syncHero(); });
-  bb.sound.addEventListener('click', () => setSound(!soundOn));
+  bb.sound.addEventListener('click', toggleSound);
   $('#bbPlay').addEventListener('click', () => { soundOn = true; openTitle(hero.order[hero.slide], true); });
   $('#bbMore').addEventListener('click', () => openTitle(hero.order[hero.slide], false));
   $('#bbOffer').addEventListener('click', () => takeOffer(hero.order[hero.slide]));
@@ -154,11 +172,18 @@
   }
   const ROWS = {
     originals() {
-      const cards = TITLES.map((t) => '<button type="button" class="poster' + (t.ink ? ' poster--ink' : '') + '" role="listitem" data-title="' + t.id + '" aria-label="' + esc(t.name) + '" style="--accent:' + t.accent + '">' +
+      const cards = TITLES.filter((t) => !t.guest).map((t) => '<button type="button" class="poster' + (t.ink ? ' poster--ink' : '') + '" role="listitem" data-title="' + t.id + '" aria-label="' + esc(t.name) + '" style="--accent:' + t.accent + '">' +
         '<img class="poster__art" src="' + t.poster + '" alt="" loading="lazy"><span class="poster__tag"><span class="tag__vp">VP</span>' + esc(tr(t.id === 'budakbola' ? 'card.soon' : t.id === 'sahabat' ? 'card.new' : 'nav.originals')) + '</span>' +
         '<span class="poster__foot"><img src="' + t.logo + '" alt=""><span>' + esc(L(t.kind)) + '</span></span></button>').join('');
       const commission = '<button type="button" class="poster poster--blank" role="listitem" data-builder="video"><span class="poster__plus">' + icon('plus', 34) + '</span><b>' + esc(tr('commission.title')) + '</b><span>' + esc(tr('commission.text')) + '</span><span class="poster__cta">' + esc(tr('commission.cta')) + icon('right', 14) + '</span></button>';
       return { title: tr('row.originals'), hint: tr('row.originalsHint'), html: cards + commission };
+    },
+    films() {
+      const cards = TITLES.filter((t) => t.video).map((t) => '<button type="button" class="film" role="listitem" data-watch="' + t.id + '" style="--accent:' + t.accent + '" aria-label="' + esc(tr('film.watch', { name: t.name, d: clock(t.video.dur) })) + '">' +
+        '<img class="film__art" src="' + t.key + '" alt="" loading="lazy"><span class="film__len">' + clock(t.video.dur) + '</span>' +
+        '<span class="film__foot"><span class="film__go">' + icon('play', 22) + '</span><span class="film__txt"><img src="' + t.logo + '" alt="" style="--w:' + t.logoW + 'px"><span>' + esc(L(t.kind)) + '</span></span></span></button>').join('');
+      const yours = '<button type="button" class="film film--blank" role="listitem" data-builder="video"><span class="poster__plus">' + icon('plus', 30) + '</span><b>' + esc(tr('yourfilm.title')) + '</b><span>' + esc(tr('yourfilm.text')) + '</span><span class="poster__cta">' + esc(tr('cta.start')) + icon('right', 14) + '</span></button>';
+      return { title: tr('row.films'), hint: tr('row.filmsHint'), html: cards + yours };
     },
     studio() {
       const cards = SERVICES.map((s, i) => '<div class="svc" role="listitem"><span class="svc__num" aria-hidden="true">' + (i + 1) + '</span><button type="button" class="svc__card" data-service="' + s.id + '">' + serviceArt(s) +
@@ -208,40 +233,59 @@
 
   /* ── title page and its theatre ────────────────────────── */
   let theater = null, current = null;
+  const stage = $('#stage'), filmEl = $('#theaterFilm'), drawEl = $('#theater'), thFull = $('#thFull');
+  const isFilm = () => !!(theater && theater.v);
   const thPlay = $('#thPlay'), thSeek = $('#thSeek'), thTime = $('#thTime');
   function paintTheater() {
+    stage.classList.toggle('is-film', isFilm());
+    stage.classList.toggle('is-playing', !!(theater && theater.playing));
+    stage.classList.toggle('is-waiting', isFilm() && theater.waiting);
+    $('#thBig').hidden = !isFilm() || theater.started || theater.failed;
+    $('#thFail').hidden = !(isFilm() && theater.failed);
     if (!theater) return;
     const ended = theater.t >= theater.DUR - 0.05;
     thPlay.innerHTML = icon(theater.playing ? 'pause' : ended ? 'replay' : 'play', 20);
     thPlay.setAttribute('aria-label', tr(theater.playing ? 'film.pause' : ended ? 'film.replay' : 'film.play'));
   }
-  function stopTheater() { if (theater) { theater.pause(); theater.ontime = theater.onstate = theater.onend = null; theater = null; } }
+  function stopTheater() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (!theater) return;
+    theater.pause(); theater.ontime = theater.onstate = theater.onend = null;
+    if (theater.destroy) theater.destroy();
+    theater = null; paintTheater();
+  }
   function paintTitle() {
     const t = titleOf(current); if (!t) return;
-    $('#titleKind').textContent = L(t.kind);
+    $('#titleKind').textContent = L(t.kind); $('#title .tag__vp').hidden = !!t.guest;
     $('#titleName').textContent = t.name;
     $('#titleMeta').innerHTML = t.meta.map((m) => '<span>' + esc(L(m)) + '</span>').join('') + t.badges.map((b) => '<span class="badge">' + esc(b) + '</span>').join('') + '<span>' + esc(L(t.age)) + '</span>';
     $('#titleLong').textContent = L(t.long);
-    $('#titleCta').innerHTML = offerButton(t) + '<button type="button" class="btn btn--ghost" data-ep="' + t.id + ':0">' + icon('book', 20) + '<span>' + esc(tr('title.read')) + '</span></button>';
+    const reads = t.episodes[0].at == null;                             // episodes are pages to read, or chapters of the film
+    $('#titleCta').innerHTML = offerButton(t) + (reads ? '<button type="button" class="btn btn--ghost" data-ep="' + t.id + ':0">' + icon('book', 20) + '<span>' + esc(tr('title.read')) + '</span></button>' : '');
     $('#titleFacts').innerHTML = t.facts.map((f) => '<div><dt>' + esc(L(f[0])) + '</dt><dd>' + esc(L(f[1])) + '</dd></div>').join('');
     $('#titleEpHead').textContent = L(t.epHead);
     $('#titleEps').innerHTML = t.episodes.map((ep, i) => '<li><button type="button" class="ep' + (ep.locked ? ' is-locked' : '') + (ep.ink ? ' ep--ink' : '') + '" data-ep="' + t.id + ':' + i + '"><span class="ep__n">' + (i + 1) + '</span><img src="' + ep.img + '" alt="" loading="lazy">' +
-      '<span class="ep__txt"><b>' + esc(L(ep.title)) + (ep.locked ? icon('lock', 14) : '') + '</b><small>' + esc(L(ep.text)) + '</small></span></button></li>').join('');
+      '<span class="ep__txt"><b>' + esc(L(ep.title)) + (ep.locked ? icon('lock', 14) : '') + (ep.at == null ? '' : '<i class="ep__at">' + clock(ep.at) + '</i>') + '</b><small>' + esc(L(ep.text)) + '</small></span></button></li>').join('');
     $('#titleCast').innerHTML = t.cast.map((c) => '<li><img src="' + c.img + '" alt="" loading="lazy"><b>' + esc(c.name) + '</b><span>' + esc(L(c.role)) + '</span></li>').join('');
+    $('#titleCrewHead').hidden = $('#titleCrew').hidden = !t.crew;
+    $('#titleCrew').innerHTML = (t.crew || []).map((c) => '<div><dt>' + esc(L(c[0])) + '</dt><dd>' + esc(c[1]) + '</dd></div>').join('');
     const goods = GOODS.filter((g) => g.title === t.id);
+    $('#titleGoodsHead').hidden = $('#titleGoods').hidden = !goods.length;
     $('#titleGoods').innerHTML = goods.map((g) => goodCard(g, true)).join('');
     $('#titleCredit').textContent = L(t.credit);
     $('#title').style.setProperty('--accent', t.accent);
-    $('#theater').setAttribute('aria-label', t.name + ', ' + L(t.meta[1]));
+    (t.video ? filmEl : drawEl).setAttribute('aria-label', t.name + ', ' + L(t.meta[t.video ? 0 : 1]));
   }
   function offerButton(t) {
     return '<button type="button" class="btn btn--primary" data-offer="' + t.id + '">' + icon(t.offer.type === 'buy' ? 'book' : 'brief', 20) + '<span>' + esc(L(t.offer.label)) + '</span>' + (t.offer.price ? '<span class="btn__price">' + money(t.offer.price) + '</span>' : '') + '</button>';
   }
-  function openTitle(id, autoplay) {
+  function openTitle(id, autoplay, at) {
     stopTheater(); current = id; paintTitle(); show(dlg.title);
-    const t = titleOf(id);
-    thSeek.max = String(t.dur); thSeek.value = '0'; thTime.textContent = '0:00 / ' + clock(t.dur);
-    paintHeroControls();
+    const t = titleOf(id), dur = t.video ? t.video.dur : t.dur;
+    thSeek.max = String(dur); thSeek.value = '0'; thTime.textContent = '0:00 / ' + clock(dur);
+    filmEl.hidden = !t.video; drawEl.hidden = !!t.video;
+    paintHeroControls(); paintFull(); wake();
+    if (t.video) { openFilm(t, autoplay, at || 0); return; }
     filmLoad(id).then(() => {
       if (!dlg.title.open || current !== id) return;
       const p = makePlayer($('#theater'), id, { titles: true, bars: true, loop: false, lang: lang });
@@ -257,9 +301,70 @@
       });
     }).catch(() => { /* no trailer: the page still reads */ });
   }
-  thPlay.addEventListener('click', () => { if (!theater) return; if (theater.playing) theater.pause(); else theater.play(); });
+  function openFilm(t, autoplay, at) {                                 // the whole film, from its file
+    filmEl.poster = t.video.still;
+    const p = theater = new V.Player(filmEl, t.video.src, { dur: t.video.dur, lang: lang });
+    p.ontime = (x) => { thSeek.value = x.toFixed(2); thTime.textContent = clock(x + 0.02) + ' / ' + clock(p.DUR); };
+    p.onstate = () => { paintTheater(); wake(); };
+    p.onblocked = (hadSound) => { if (hadSound) { soundOn = false; paintHeroControls(); } };
+    p.setMuted(!soundOn);
+    if (at) p.seek(at);
+    if (autoplay) p.play();
+    paintTheater();
+  }
+  function watch(id, at) {                                             // from a shelf or a chapter: play the film, with sound
+    wantSound();
+    if (dlg.title.open && current === id && isFilm() && !theater.failed) {
+      theater.setMuted(!soundOn); theater.seek(at || 0); theater.play();
+      $('.modal__inner', dlg.title).scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    } else openTitle(id, true, at);
+  }
+  function togglePlay() {
+    if (!theater) return;
+    if (theater.playing) { theater.pause(); return; }
+    if (isFilm() && !theater.started) { wantSound(); theater.setMuted(!soundOn); }
+    theater.play();
+  }
+  /* over a playing film the controls step aside until the pointer or a key moves */
+  let idle = 0;
+  function wake() {
+    stage.classList.remove('is-idle'); clearTimeout(idle);
+    idle = setTimeout(() => { if (isFilm() && theater.playing) stage.classList.add('is-idle'); }, 2600);
+  }
+  ['pointermove', 'pointerdown', 'focusin', 'keydown'].forEach((n) => stage.addEventListener(n, wake));
+  const canFull = !!(stage.requestFullscreen && document.fullscreenEnabled);
+  function paintFull() {
+    const on = document.fullscreenElement === stage;
+    thFull.hidden = !canFull && !(filmEl.webkitEnterFullscreen && !filmEl.hidden);   // iPhones only offer full screen on a real video
+    thFull.innerHTML = icon(on ? 'full-exit' : 'full', 20); thFull.setAttribute('aria-label', tr(on ? 'film.exitFull' : 'film.full'));
+  }
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (canFull) stage.requestFullscreen().catch(() => {});
+    else if (filmEl.webkitEnterFullscreen && isFilm()) { try { filmEl.webkitEnterFullscreen(); } catch (e) { /* the film has not loaded yet */ } }
+  }
+  thFull.addEventListener('click', toggleFull);
+  document.addEventListener('fullscreenchange', () => { paintFull(); wake(); });
+  filmEl.addEventListener('click', togglePlay);
+  filmEl.addEventListener('dblclick', toggleFull);
+  $('#thBig').addEventListener('click', () => { togglePlay(); thPlay.focus({ preventScroll: true }); });
+  $('#thRetry').addEventListener('click', () => openTitle(current, true));
+  dlg.title.addEventListener('keydown', (e) => {
+    if (!isFilm() || theater.failed || e.ctrlKey || e.metaKey || e.altKey) return;
+    const onControl = e.target instanceof Element && e.target.closest('button, a');
+    const skip = e.key === 'ArrowRight' ? 10 : e.key === 'ArrowLeft' ? -10 : 0, key = e.key.toLowerCase();
+    if (skip) theater.seek(Math.max(0, theater.t + skip));
+    else if ((key === ' ' && !onControl) || key === 'k') togglePlay();
+    else if (key === 'f') toggleFull();
+    else if (key === 'm') toggleSound();
+    else return;
+    e.preventDefault(); wake();
+  });
+  thPlay.addEventListener('click', togglePlay);
   thSeek.addEventListener('input', () => { if (theater) { theater.seek(Number(thSeek.value)); paintTheater(); } });
-  $('#thSound').addEventListener('click', () => setSound(!soundOn));
+  $('#thSound').addEventListener('click', toggleSound);
+  const saySeek = () => thSeek.setAttribute('aria-valuetext', tr('film.at', { t: clock(Number(thSeek.value)), d: clock(Number(thSeek.max)) }));
+  ['input', 'focus'].forEach((n) => thSeek.addEventListener(n, saySeek));
 
   /* ── reader ────────────────────────────────────────────── */
   const rd = { title: null, i: 0 };
@@ -276,7 +381,7 @@
     $('#readerAlt').lang = lang === 'ms' ? 'en' : 'ms';
     $('#readerPrev').disabled = rd.i === 0; $('#readerNext').disabled = rd.i === t.episodes.length - 1;
     $('#readerDots').innerHTML = t.episodes.map((e, i) => '<i class="' + (i <= rd.i ? 'is-on' : '') + (e.locked ? ' is-locked' : '') + '"></i>').join('');
-    $('#readerCta').innerHTML = offerButton(t) + '<button type="button" class="btn btn--ghost" data-title="' + t.id + '">' + icon('play', 18) + '<span>' + esc(tr('bb.play')) + '</span></button>';
+    $('#readerCta').innerHTML = offerButton(t) + '<button type="button" class="btn btn--ghost" ' + (t.video ? 'data-watch' : 'data-title') + '="' + t.id + '">' + icon('play', 18) + '<span>' + esc(tr(t.video ? 'bb.watch' : 'bb.play')) + '</span></button>';
   }
   function openReader(id, i) { rd.title = titleOf(id); rd.i = i; paintReader(); show(dlg.reader); }
   function turn(by) { const to = Math.min(rd.title.episodes.length - 1, Math.max(0, rd.i + by)); if (to !== rd.i) { rd.i = to; paintReader(); } }
@@ -321,8 +426,8 @@
     ].filter(Boolean).concat(job.note ? [[K('builder.dNote'), job.note]] : []);
   }
   function paintDocket() { $('#bDocket').innerHTML = jobLines(lang === 'ms' ? 1 : 0).map((r) => '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>').join(''); }
-  function openBuilder(serviceId) {
-    if (serviceId && serviceOf(serviceId)) { job.service = serviceId; job.items = []; }
+  function openBuilder(serviceId, items) {
+    if (serviceId && serviceOf(serviceId)) { job.service = serviceId; job.items = (items || []).slice(); }
     $('#bQty').value = job.qty; $('#bDate').value = job.date; $('#bNote').value = job.note;
     const d = new Date(); d.setDate(d.getDate() + 1); $('#bDate').min = d.toISOString().slice(0, 10);
     paintBuilder(); show(dlg.builder);
@@ -357,6 +462,7 @@
   }
   function takeOffer(id, stay) {
     const t = titleOf(id), o = t.offer;
+    if (o.type === 'project') { openBuilder(o.service, o.items); return; }
     addToBag(o.type === 'buy' ? { key: id + '-ebook', kind: 'buy', price: o.price, name: o.item, sub: o.sub, img: t.poster } : { key: id + '-offer', kind: 'brief', name: o.item, sub: o.sub, img: o.img });
     if (!stay) openBag();
   }
@@ -413,7 +519,7 @@
   function searchIndex() {
     const out = [];
     TITLES.forEach((t) => {
-      out.push({ kind: 'title', label: t.name, sub: L(t.kind), img: t.key, ink: t.ink, text: [t.name, t.syn.join(' '), t.kind.join(' '), 'trailer treler film filem story kisah'].join(' '), act: 'data-title="' + t.id + '"' });
+      out.push({ kind: 'title', label: t.name, sub: L(t.kind), img: t.key, ink: t.ink, text: [t.name, t.syn.join(' '), t.kind.join(' '), (t.crew || []).map((c) => c[1]).join(' '), t.facts.map((f) => f[1][0]).join(' '), t.video ? 'full film filem penuh short film filem pendek watch tonton' : 'trailer treler', 'film filem story kisah'].join(' '), act: 'data-title="' + t.id + '"' });
       t.cast.forEach((c) => out.push({ kind: 'cast', label: c.name, sub: t.short, img: c.img, text: c.name + ' ' + c.role.join(' ') + ' ' + t.name, act: 'data-title="' + t.id + '"' }));
     });
     SERVICES.forEach((s) => out.push({ kind: 'service', label: L(s.name), sub: L(s.line), art: s, text: s.name.join(' ') + ' ' + s.line.join(' ') + ' ' + s.items.map((x) => x.join(' ')).join(' ') + ' ' + (s.reel || []).join(' '), act: 'data-service="' + s.id + '"' }));
@@ -574,13 +680,13 @@
   document.addEventListener('visibilitychange', syncReels);
   $('#reelsPrev').addEventListener('click', () => goReel(-1));
   $('#reelsNext').addEventListener('click', () => goReel(1));
-  $('#reelsSound').addEventListener('click', () => setSound(!soundOn));
+  $('#reelsSound').addEventListener('click', toggleSound);
   dlg.reels.addEventListener('keydown', (e) => {
     const onControl = e.target instanceof Element && e.target.closest('button, a');
     if (e.key === 'ArrowDown' || e.key === 'PageDown') { goReel(1); e.preventDefault(); }
     else if (e.key === 'ArrowUp' || e.key === 'PageUp') { goReel(-1); e.preventDefault(); }
     else if (e.key === ' ' && !onControl) { rl.userPaused = !rl.userPaused; syncReels(); e.preventDefault(); }
-    else if (e.key === 'm' || e.key === 'M') setSound(!soundOn);
+    else if (e.key === 'm' || e.key === 'M') toggleSound();
   });
   const hashReel = () => { const m = /^#reel-([\w-]+)$/.exec(location.hash); return m && reelOf(m[1]) ? m[1] : location.hash === '#reels' && REELS.length ? REELS[0].id : null; };
   window.addEventListener('hashchange', () => { const id = hashReel(); if (id && !(dlg.reels.open && rl.active === id)) openReels(id); });
@@ -635,7 +741,8 @@
     if ((el = hit('[data-flip]'))) { el.setAttribute('aria-pressed', String(el.getAttribute('aria-pressed') !== 'true')); return; }
     if ((el = hit('[data-good]'))) { takeGood(el.dataset.good); return; }
     if ((el = hit('[data-offer]'))) { takeOffer(el.dataset.offer); return; }
-    if ((el = hit('[data-ep]'))) { const p = el.dataset.ep.split(':'); openReader(p[0], Number(p[1])); return; }
+    if ((el = hit('[data-ep]'))) { const p = el.dataset.ep.split(':'), ep = titleOf(p[0]).episodes[Number(p[1])]; if (ep.at == null) openReader(p[0], Number(p[1])); else watch(p[0], ep.at); return; }
+    if ((el = hit('[data-watch]'))) { watch(el.dataset.watch); return; }
     if ((el = hit('[data-title]'))) { openTitle(el.dataset.title, false); return; }
     if ((el = hit('[data-service]'))) { openService(el.dataset.service); return; }
     if ((el = hit('[data-builder]'))) { openBuilder(el.dataset.builder || null); return; }
@@ -663,6 +770,7 @@
     if (rl.built) { paintReels(); Object.keys(rl.players).forEach((id) => { const p = rl.players[id]; p.o.lang = lang; if (!p.playing) p.draw(); }); }
     Object.values(hero.players).forEach((p) => { p.o.lang = lang; if (!p.playing) p.draw(); });
     if (theater) { theater.o.lang = lang; if (!theater.playing) theater.draw(); paintTheater(); }
+    paintFull();
   }
   $$('.lang button').forEach((b) => b.addEventListener('click', () => { lang = b.dataset.lang === 'ms' ? 'ms' : 'en'; store.set('vp.lang', lang); applyLang(); }));
 

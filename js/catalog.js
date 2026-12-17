@@ -1,5 +1,5 @@
 /* Visual Production — the catalogue. Everything the platform shows is listed here:
- * the shop settings, the three Originals, the studio services, the tie-in goods and all page copy.
+ * the shop settings, the Originals, the films, the studio services, the tie-in goods and all page copy.
  * Text is written as [English, Bahasa Melayu]. */
 (function (global) {
   'use strict';
@@ -15,10 +15,10 @@
 
   /* ── who is browsing: decides the order of the shelves ─── */
   const PROFILES = [
-    { id: 'family', name: ['Family', 'Keluarga'], hint: ['Stories to read and watch together', 'Kisah untuk dibaca dan ditonton bersama'], img: 'assets/sahabat/cast/siti.webp', hero: 'sahabat', rows: ['originals', 'reels', 'scenes', 'play', 'chapters', 'squad', 'goods', 'studio'] },
-    { id: 'school', name: ['Teacher', 'Guru'], hint: ['Classroom sets, quizzes and big books', 'Set bilik darjah, kuiz dan buku besar'], img: 'assets/feel/fokus.webp', hero: 'yusuf', rows: ['originals', 'reels', 'play', 'scenes', 'chapters', 'goods', 'studio', 'squad'] },
-    { id: 'brand', name: ['Brand', 'Jenama'], hint: ['Print, packaging, merchandise and film', 'Cetakan, pembungkusan, cenderamata dan filem'], img: 'assets/budakbola/cast/mokhtar-20.webp', hero: 'budakbola', rows: ['studio', 'reels', 'originals', 'goods', 'squad', 'scenes', 'chapters', 'play'] },
-    { id: 'agency', name: ['Agency', 'Agensi'], hint: ['Publications, campaigns and events', 'Penerbitan, kempen dan acara'], img: 'assets/sahabat/cast/tuah.webp', hero: 'yusuf', rows: ['studio', 'reels', 'originals', 'scenes', 'chapters', 'play', 'goods', 'squad'] }
+    { id: 'family', name: ['Family', 'Keluarga'], hint: ['Stories to read and watch together', 'Kisah untuk dibaca dan ditonton bersama'], img: 'assets/sahabat/cast/siti.webp', hero: 'sahabat', rows: ['originals', 'films', 'reels', 'scenes', 'play', 'chapters', 'squad', 'goods', 'studio'] },
+    { id: 'school', name: ['Teacher', 'Guru'], hint: ['Classroom sets, quizzes and big books', 'Set bilik darjah, kuiz dan buku besar'], img: 'assets/feel/fokus.webp', hero: 'yusuf', rows: ['originals', 'films', 'reels', 'play', 'scenes', 'chapters', 'goods', 'studio', 'squad'] },
+    { id: 'brand', name: ['Brand', 'Jenama'], hint: ['Print, packaging, merchandise and film', 'Cetakan, pembungkusan, cenderamata dan filem'], img: 'assets/budakbola/cast/mokhtar-20.webp', hero: 'budakbola', rows: ['studio', 'films', 'reels', 'originals', 'goods', 'squad', 'scenes', 'chapters', 'play'] },
+    { id: 'agency', name: ['Agency', 'Agensi'], hint: ['Publications, campaigns and events', 'Penerbitan, kempen dan acara'], img: 'assets/sahabat/cast/tuah.webp', hero: 'yusuf', rows: ['studio', 'films', 'reels', 'originals', 'scenes', 'chapters', 'play', 'goods', 'squad'] }
   ];
 
   /* ── YUSUF: the 15 chapters ────────────────────────────── */
@@ -40,14 +40,19 @@
     ['Closing', 'Penutup', "Yusuf learns that having a voice doesn't always mean being able to speak. Everyone has their own way of being heard.", 'Yusuf belajar bahawa memiliki “suara” tidak semestinya bermaksud mampu berkata-kata. Setiap insan mempunyai cara tersendiri untuk didengari.']
   ];
 
-  /* ── the Originals ─────────────────────────────────────── */
+  /* ── the titles ────────────────────────────────────────────
+   * film:   a trailer drawn by js/film.js or js/trailer.js.
+   * video:  a finished film as a file. src plays in full on the title page, preview is the excerpt on the billboard.
+   * guest:  made by another studio, so it carries no VP mark and stays off the Originals shelf.
+   * at:     on an episode, the second in the film that it jumps to (instead of opening the reader). */
   const TITLES = [
     {
       id: 'yusuf', name: 'YUSUF: A Journey of Courage', short: 'YUSUF', accent: '#ffc93c',
       kind: ['Original · Animated short + e-book', 'Original · Animasi pendek + e-buku'],
-      logo: 'assets/logo/yusuf-logo.webp', logoW: 470, poster: 'assets/art/cover.jpg', key: 'assets/story/s15.jpg',
+      logo: 'assets/logo/yusuf-logo.webp', logoW: 470, poster: 'assets/art/cover.jpg', key: 'assets/film/yusuf-key.jpg',
       film: 'yusuf', dur: 15, age: ['All ages', 'Semua umur'],
-      meta: [['15 chapters', '15 bab'], ['Trailer 0:15', 'Treler 0:15'], ['BM + English', 'BM + English']], badges: ['PDF', 'EPUB'],
+      video: { src: 'assets/film/yusuf.mp4', dur: 243, still: 'assets/film/yusuf-still.jpg', preview: 'assets/film/yusuf-preview.mp4', previewDur: 25 },
+      meta: [['Film 4:03', 'Filem 4:03'], ['15 chapters', '15 bab'], ['BM + English', 'BM + English']], badges: ['PDF', 'EPUB'],
       syn: ['Yusuf is quiet, and the world is loud. With Kilat, his plush cat, held close, he finds a way to be heard without saying a word.', 'Yusuf pendiam, dan dunia pula begitu bising. Sambil memeluk Kilat, patung kucing kesayangannya, dia menemui cara untuk didengari tanpa sepatah kata.'],
       long: ['Yusuf starts every day the same way, with Kilat beside him and a pencil in his hand. At school the noise, the crowd and a change in routine are too much, and when he tries to share a drawing nobody understands. With his mother, his teacher and one brave step to the front of the class, Yusuf shows that a voice can be drawn as well as spoken.', 'Yusuf memulakan setiap hari dengan cara yang sama, bersama Kilat di sisi dan pensel di tangan. Di sekolah, bunyi yang kuat, suasana sesak dan perubahan rutin membuatnya tertekan, dan apabila dia cuba berkongsi lukisannya, tiada siapa yang memahami. Dengan sokongan ibu, guru dan satu langkah berani ke hadapan kelas, Yusuf menunjukkan bahawa “suara” juga boleh dilukis.'],
       facts: [[['Characters', 'Watak'], ['Yusuf, Kilat, his mother, his teacher', 'Yusuf, Kilat, ibu, guru']], [['Themes', 'Tema'], ['Empathy, inclusion, courage, hope', 'Empati, inklusiviti, keberanian, harapan']], [['This story is', 'Kisah ini'], ['Gentle, heartfelt, hopeful', 'Lembut, menyentuh hati, penuh harapan']]],
@@ -58,7 +63,54 @@
         { img: 'assets/feel/tenang.webp', name: 'Yusuf', role: ['Quiet, imaginative, brave enough to try', 'Pendiam, imaginatif, berani mencuba'] },
         { img: 'assets/kilat/ceria.webp', name: 'Kilat', role: ['His plush cat, and his courage', 'Patung kucing kesayangan, lambang keberanian'] }
       ],
-      credit: ['YUSUF: A Journey of Courage is an original story in development. Price, formats and languages are placeholders.', 'YUSUF: A Journey of Courage ialah kisah asli yang sedang dibangunkan. Harga, format dan bahasa masih sementara.']
+      crew: [
+        [['Executive Producer', 'Penerbit Eksekutif'], 'Dr. Ainaa Farhana'],
+        [['Character & Environment Artist', 'Artis Watak & Latar'], 'Faiz Irfan'],
+        [['Storyboard Artist', 'Artis Papan Cerita'], 'Nur Fatasya'],
+        [['3D Character Modelling & Rigging', 'Pemodelan & Rigging Watak 3D'], 'Liyana Kharudin'],
+        [['3D Background Modelling', 'Pemodelan Latar 3D'], 'Liyana Kharudin'],
+        [['Animator', 'Juruanimasi'], 'Liyana Kharudin'],
+        [['Film Editor & Sound Mixer', 'Penyunting Filem & Pengadun Bunyi'], 'Nur Liyana'],
+        [['Music Composer', 'Komposer Muzik'], 'Tengku Azzuan']
+      ],
+      credit: ['The animated short is complete. The e-book is still in development, so its price, formats and languages are placeholders.', 'Animasi pendek ini sudah siap. E-bukunya masih dibangunkan, jadi harga, format dan bahasa masih sementara.']
+    },
+    {
+      id: 'istimewa', name: 'Istimewa', short: 'Istimewa', accent: '#e9a23b', guest: true,
+      kind: ['Short film · Live action', 'Filem pendek · Lakonan'],
+      logo: 'assets/film/istimewa-logo.webp', logoW: 430, key: 'assets/film/istimewa-key.jpg',
+      age: ['Contains themes of loss', 'Mengandungi tema kehilangan'],
+      video: { src: 'assets/film/istimewa.mp4', dur: 629, still: 'assets/film/istimewa-still.jpg', preview: 'assets/film/istimewa-preview.mp4', previewDur: 27.7 },
+      meta: [['Film 10:29', 'Filem 10:29'], ['10 chapters', '10 bab'], ['Triple Ace Studio', 'Triple Ace Studio']], badges: ['HD'],
+      syn: ['A boy, a blue toy and a house full of grown-ups with worries of their own. Then one afternoon his room is empty, and Meena runs out to find him.', 'Seorang budak, mainan birunya dan sebuah rumah penuh orang dewasa dengan kerisauan masing-masing. Pada suatu petang biliknya kosong, dan Meena berlari keluar mencarinya.'],
+      long: ['He watches the world from a red and white tent, with a blue toy in his hand. Around him the grown-ups are busy: Uncle Zaki keeps his distance, Grandpa Hassan sees more than he says, and Meena carries something she has told nobody. When the boy slips out of the house, looking for him becomes a way of seeing him.', 'Dia memerhati dunia dari sebuah khemah merah putih, dengan mainan biru di tangan. Orang dewasa di sekelilingnya sibuk: Pak Cik Zaki menjauhkan diri, Datuk Hassan melihat lebih daripada yang dikatakannya, dan Meena memendam sesuatu seorang diri. Apabila budak itu keluar dari rumah, mencarinya menjadi cara untuk benar-benar melihatnya.'],
+      facts: [[['Presented by', 'Dipersembahkan oleh'], ['Triple Ace Studio', 'Triple Ace Studio']], [['Directed by', 'Arahan'], ['Amanda Wambeck', 'Amanda Wambeck']], [['Screenplay', 'Lakon layar'], ['Abirami Ravi', 'Abirami Ravi']], [['Themes', 'Tema'], ['Family, patience, being seen', 'Keluarga, kesabaran, difahami']], [['Please note', 'Perhatian'], ['A child goes missing, and there is a brief scene about pregnancy loss', 'Seorang kanak-kanak hilang, dan terdapat babak ringkas tentang keguguran']]],
+      offer: { type: 'project', service: 'video', items: [0], label: ['Start a film project', 'Mulakan projek filem'] },
+      epLabel: ['Chapter', 'Bab'], epHead: ['Jump to a chapter', 'Terus ke bab'],
+      episodes: [
+        { at: 8.6, img: 'assets/film/istimewa-01.jpg', title: ['The Tent', 'Khemah'], text: ['A boy, his blue toy and a red and white tent.', 'Seorang budak, mainan birunya dan sebuah khemah merah putih.'] },
+        { at: 58.1, img: 'assets/film/istimewa-02.jpg', title: ['A Full House', 'Seisi Rumah'], text: ['Everyone is home, each in a world of their own.', 'Semua ada di rumah, masing-masing dalam dunia sendiri.'] },
+        { at: 135.95, img: 'assets/film/istimewa-03.jpg', title: ['By the Pool', 'Di Tepi Kolam'], text: ['He reaches for Uncle Zaki’s attention.', 'Dia cuba menarik perhatian Pak Cik Zaki.'] },
+        { at: 163.95, img: 'assets/film/istimewa-04.jpg', title: ['Outside', 'Di Luar'], text: ['Grandpa Hassan and Zaki talk, and it does not go easily.', 'Datuk Hassan dan Zaki berbicara, dan suasana menjadi tegang.'] },
+        { at: 227.82, img: 'assets/film/istimewa-05.jpg', title: ['An Empty Room', 'Bilik Kosong'], text: ['Meena brings a plate upstairs. Nobody is there.', 'Meena membawa sepinggan makanan ke tingkat atas. Tiada sesiapa di situ.'] },
+        { at: 333.78, img: 'assets/film/istimewa-06.jpg', title: ['At the Gate', 'Di Pintu Pagar'], text: ['Meena wants answers from Zaki.', 'Meena mahukan jawapan daripada Zaki.'] },
+        { at: 383.9, img: 'assets/film/istimewa-07.jpg', title: ['The Yellow Flower', 'Bunga Kuning'], text: ['A small thing on the ground, and a memory that still hurts.', 'Sesuatu yang kecil di lantai, dan kenangan yang masih menyakitkan.'] },
+        { at: 433.15, img: 'assets/film/istimewa-08.jpg', title: ['Searching', 'Mencari'], text: ['Barefoot, through the park.', 'Berkaki ayam, merentas taman.'] },
+        { at: 466.07, img: 'assets/film/istimewa-09.jpg', title: ['The Playground', 'Taman Permainan'], text: ['At the end of the path, a swing.', 'Di hujung jalan, sebuah buaian.'] },
+        { at: 534.07, img: 'assets/film/istimewa-10.jpg', title: ['Home', 'Di Rumah'], text: ['Back at the house, it is Zaki’s turn to come closer.', 'Kembali di rumah, tiba giliran Zaki untuk mendekati.'] }
+      ],
+      cast: [
+        { img: 'assets/film/cast-yusuf.webp', name: 'Yusuf Joshua', role: ['As his authentic self', 'Sebagai dirinya sendiri'] },
+        { img: 'assets/film/cast-meena.webp', name: 'Meena', role: ['Abirami Ravi', 'Abirami Ravi'] },
+        { img: 'assets/film/cast-zaki.webp', name: 'Uncle Zaki', role: ['Glazer Sim', 'Glazer Sim'] },
+        { img: 'assets/film/cast-hassan.webp', name: 'Grandpa Hassan', role: ['Abd Hamid Osman', 'Abd Hamid Osman'] }
+      ],
+      crew: [
+        [['Directed by', 'Arahan'], 'Amanda Wambeck'],
+        [['Screenplay by', 'Lakon layar'], 'Abirami Ravi'],
+        [['Cinematography & Editing by', 'Sinematografi & Suntingan'], 'Amanda Wambeck']
+      ],
+      credit: ['Istimewa is presented by Triple Ace Studio. Credits as shown in the film.', 'Istimewa dipersembahkan oleh Triple Ace Studio. Kredit seperti yang dipaparkan dalam filem.']
     },
     {
       id: 'sahabat', name: 'Sahabat Yang Setia', short: 'Sahabat Yang Setia', accent: '#9bd651',
@@ -136,7 +188,7 @@
       items: [['Boxes', 'Kotak'], ['Labels', 'Label'], ['Sleeves', 'Sarung'], ['Gift sets', 'Set hadiah']] },
     { id: 'video', hue: 268, name: ['Video & photography', 'Video & fotografi'], line: ['Corporate films, trailers, shorts', 'Filem korporat, treler, filem pendek'],
       text: ['Video and photography that carry a message and stay with the audience: corporate films, campaign videos, and the trailers and shorts on this platform.', 'Video dan fotografi yang menyampaikan mesej dan melekat di ingatan: filem korporat, video kempen, serta treler dan filem pendek di platform ini.'],
-      items: [['Corporate film', 'Filem korporat'], ['Campaign video', 'Video kempen'], ['Animated short', 'Animasi pendek'], ['Book trailer', 'Treler buku'], ['Event coverage', 'Liputan acara'], ['Photography', 'Fotografi']],
+      items: [['Short film', 'Filem pendek'], ['Corporate film', 'Filem korporat'], ['Campaign video', 'Video kempen'], ['Animated short', 'Animasi pendek'], ['Book trailer', 'Treler buku'], ['Event coverage', 'Liputan acara'], ['Photography', 'Fotografi']],
       reel: ['JKR', 'IYRES', 'KKM'] },
     { id: 'event', hue: 320, name: ['Event organising', 'Pengurusan acara'], line: ['Venue to final bow', 'Dari lokasi hingga tirai dilabuhkan'],
       text: ['Planning from venue selection to entertainment. The team staged After Hours with Hetty Koes Endang, an edutainment dinner concert performed with sign language alongside the music.', 'Perancangan daripada pemilihan lokasi hingga hiburan. Pasukan ini mementaskan After Hours with Hetty Koes Endang, konsert makan malam edutainment yang diiringi bahasa isyarat.'],
@@ -174,11 +226,12 @@
     en: {
       'ident.line': 'Stories. Print. Film.',
       'gate.title': 'Who’s creating today?', 'gate.lead': 'Pick one. The shelves rearrange around what you need.', 'gate.switch': 'Switch profile',
-      'nav.home': 'Home', 'nav.originals': 'Originals', 'nav.studio': 'Studio', 'nav.shop': 'Shop', 'nav.about': 'About', 'nav.reels': 'Reels',
+      'nav.home': 'Home', 'nav.originals': 'Originals', 'nav.studio': 'Studio', 'nav.shop': 'Shop', 'nav.about': 'About', 'nav.reels': 'Reels', 'nav.films': 'Films',
       'reels.title': 'Reels', 'row.reels': 'Reels', 'row.reelsHint': 'Short clips from the Originals. Swipe, watch, add to bag.', 'reels.open': 'Open Reels', 'reels.close': 'Close Reels', 'reels.prev': 'Previous reel', 'reels.next': 'Next reel', 'reels.watch': 'Watch reel: {name}',
       'reels.like': 'Like', 'reels.liked': 'Liked', 'reels.share': 'Share', 'reels.more': 'Details', 'reels.copied': 'Link copied', 'reels.inBag': 'In your bag', 'reels.viewBag': 'View bag', 'reels.read': 'Read the preview', 'reels.start': 'Start your project', 'reels.pause': 'Pause the reel', 'reels.play': 'Play the reel', 'reels.studio': 'Visual Production Studio', 'reels.shareText': '{name} on Visual Production', 'search.reel': 'Reel',
-      'bb.play': 'Play trailer', 'bb.more': 'More info', 'bb.pause': 'Pause the trailer', 'bb.resume': 'Play the trailer', 'bb.soundOn': 'Turn sound on', 'bb.soundOff': 'Turn sound off', 'bb.show': 'Show {name}',
-      'film.pause': 'Pause', 'film.play': 'Play', 'film.replay': 'Replay',
+      'bb.play': 'Play trailer', 'bb.watch': 'Watch the film', 'bb.more': 'More info', 'bb.pause': 'Pause the trailer', 'bb.resume': 'Play the trailer', 'bb.soundOn': 'Turn sound on', 'bb.soundOff': 'Turn sound off', 'bb.show': 'Show {name}',
+      'film.pause': 'Pause', 'film.play': 'Play', 'film.replay': 'Replay', 'film.position': 'Position in the film', 'film.at': '{t} of {d}', 'film.full': 'Full screen', 'film.exitFull': 'Leave full screen', 'film.fail': 'The film could not load. Check your connection and try again.', 'film.retry': 'Try again', 'film.watch': 'Watch {name}, {d}', 'film.credits': 'Film credits',
+      'row.films': 'Films, start to finish', 'row.filmsHint': 'Finished shorts you can watch in full', 'yourfilm.title': 'Your film here', 'yourfilm.text': 'A short, a campaign film or a book trailer. Tell the studio what it is about.',
       'row.originals': 'VP Originals', 'row.originalsHint': 'Stories developed, printed and filmed in-house',
       'row.studio': 'The studio: eight things we make', 'row.studioHint': 'Open one to see what you can order',
       'row.squad': 'Budak Bola: meet the squad', 'row.squadHint': 'From the character sheet',
@@ -210,17 +263,18 @@
       'about.p2': 'Visual Print is registered with the Ministry of Finance Malaysia and was one of five pioneering Bumiputera companies in typographic services, with specialist setting in Jawi and Arabic script.',
       'about.s1': 'years in operation', 'about.s2': 'projects delivered', 'about.s3': 'founded in Kuala Lumpur', 'about.s4': 'Jawi and Arabic typesetting',
       'foot.by': 'A platform by Visual Print Sdn. Bhd. (186281-A)', 'foot.hours': 'Monday to Friday, 9:00 am to 6:00 pm', 'foot.preview': 'Preview build. Payments are not connected, so nothing is charged.',
-      'foot.rights': 'Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). YUSUF and Budak Bola are shown as works in development.',
+      'foot.rights': 'Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). The YUSUF e-book and Budak Bola are shown as works in development. Istimewa is presented by Triple Ace Studio.',
       'ui.close': 'Close'
     },
     ms: {
       'ident.line': 'Kisah. Cetakan. Filem.',
       'gate.title': 'Siapa yang berkarya hari ini?', 'gate.lead': 'Pilih satu. Rak akan disusun mengikut keperluan anda.', 'gate.switch': 'Tukar profil',
-      'nav.home': 'Utama', 'nav.originals': 'Original', 'nav.studio': 'Studio', 'nav.shop': 'Kedai', 'nav.about': 'Tentang', 'nav.reels': 'Reels',
+      'nav.home': 'Utama', 'nav.originals': 'Original', 'nav.studio': 'Studio', 'nav.shop': 'Kedai', 'nav.about': 'Tentang', 'nav.reels': 'Reels', 'nav.films': 'Filem',
       'reels.title': 'Reels', 'row.reels': 'Reels', 'row.reelsHint': 'Klip pendek daripada siri Original. Leret, tonton, tambah ke beg.', 'reels.open': 'Buka Reels', 'reels.close': 'Tutup Reels', 'reels.prev': 'Reel sebelumnya', 'reels.next': 'Reel seterusnya', 'reels.watch': 'Tonton reel: {name}',
       'reels.like': 'Suka', 'reels.liked': 'Disukai', 'reels.share': 'Kongsi', 'reels.more': 'Butiran', 'reels.copied': 'Pautan disalin', 'reels.inBag': 'Dalam beg anda', 'reels.viewBag': 'Lihat beg', 'reels.read': 'Baca pratonton', 'reels.start': 'Mulakan projek anda', 'reels.pause': 'Jeda reel', 'reels.play': 'Main reel', 'reels.studio': 'Studio Visual Production', 'reels.shareText': '{name} di Visual Production', 'search.reel': 'Reel',
-      'bb.play': 'Main treler', 'bb.more': 'Maklumat lanjut', 'bb.pause': 'Jeda treler', 'bb.resume': 'Main treler', 'bb.soundOn': 'Hidupkan bunyi', 'bb.soundOff': 'Matikan bunyi', 'bb.show': 'Papar {name}',
-      'film.pause': 'Jeda', 'film.play': 'Main', 'film.replay': 'Main semula',
+      'bb.play': 'Main treler', 'bb.watch': 'Tonton filem', 'bb.more': 'Maklumat lanjut', 'bb.pause': 'Jeda treler', 'bb.resume': 'Main treler', 'bb.soundOn': 'Hidupkan bunyi', 'bb.soundOff': 'Matikan bunyi', 'bb.show': 'Papar {name}',
+      'film.pause': 'Jeda', 'film.play': 'Main', 'film.replay': 'Main semula', 'film.position': 'Kedudukan dalam filem', 'film.at': '{t} daripada {d}', 'film.full': 'Skrin penuh', 'film.exitFull': 'Keluar dari skrin penuh', 'film.fail': 'Filem tidak dapat dimuatkan. Semak sambungan anda dan cuba lagi.', 'film.retry': 'Cuba lagi', 'film.watch': 'Tonton {name}, {d}', 'film.credits': 'Kredit filem',
+      'row.films': 'Filem, dari mula hingga tamat', 'row.filmsHint': 'Filem pendek yang boleh ditonton sepenuhnya', 'yourfilm.title': 'Filem anda di sini', 'yourfilm.text': 'Filem pendek, filem kempen atau treler buku. Beritahu studio tentang ideanya.',
       'row.originals': 'VP Original', 'row.originalsHint': 'Kisah yang dibangunkan, dicetak dan difilemkan sendiri',
       'row.studio': 'Studio: lapan perkara yang kami hasilkan', 'row.studioHint': 'Buka satu untuk melihat apa yang boleh ditempah',
       'row.squad': 'Budak Bola: kenali pasukan', 'row.squadHint': 'Daripada helaian watak',
@@ -252,7 +306,7 @@
       'about.p2': 'Visual Print berdaftar dengan Kementerian Kewangan Malaysia dan merupakan antara lima syarikat Bumiputera perintis dalam perkhidmatan tipografi, dengan kepakaran atur huruf Jawi dan Arab.',
       'about.s1': 'tahun beroperasi', 'about.s2': 'projek disiapkan', 'about.s3': 'ditubuhkan di Kuala Lumpur', 'about.s4': 'atur huruf Jawi dan Arab',
       'foot.by': 'Sebuah platform oleh Visual Print Sdn. Bhd. (186281-A)', 'foot.hours': 'Isnin hingga Jumaat, 9:00 pagi hingga 6:00 petang', 'foot.preview': 'Binaan pratonton. Pembayaran belum disambungkan, jadi tiada caj dikenakan.',
-      'foot.rights': 'Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). YUSUF dan Budak Bola dipaparkan sebagai karya yang sedang dibangunkan.',
+      'foot.rights': 'Sahabat Yang Setia © 2026 Institut Integriti Malaysia (IIM). E-buku YUSUF dan Budak Bola dipaparkan sebagai karya yang sedang dibangunkan. Istimewa dipersembahkan oleh Triple Ace Studio.',
       'ui.close': 'Tutup'
     }
   };

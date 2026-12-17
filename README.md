@@ -31,8 +31,22 @@ git push origin main:gh-pages
 | Titles, services, shop items, profiles, quiz, all copy (English + Bahasa Melayu) | `js/catalog.js` |
 | Price, currency, payment link, brief email | `STORE` at the top of `js/catalog.js` |
 | Trailers for Sahabat Yang Setia and Budak Bola | `js/trailer.js` |
-| YUSUF film | `js/film.js` |
+| The two films | `assets/film/` (see below), played by `js/video.js` |
+| The short drawn YUSUF trailer, shown on the billboard only if the film excerpt cannot load | `js/film.js` |
 | Reels: the short vertical clips, what each says and what its button does | `js/reels.js` |
+
+## Films
+
+YUSUF (4:03) and Istimewa (10:29, presented by Triple Ace Studio) play in full on their title pages and from the Films shelf. Each has two files in `assets/film/`, both 720p H.264 MP4:
+
+| File | Size | Used for |
+| --- | --- | --- |
+| `yusuf.mp4`, `istimewa.mp4` | 44 MB, 81 MB | The whole film. Downloads only when someone opens the title |
+| `yusuf-preview.mp4`, `istimewa-preview.mp4` | 5 MB each | The excerpt on the billboard |
+
+- The `video` block of each title in `js/catalog.js` points to these files. To replace a cut, keep the file name and update `dur` (seconds), the running time in `meta`, and for Istimewa the `at` second of each chapter.
+- GitHub refuses any file over 100 MB. For longer films, higher quality or a large audience, put the files on a video host and paste the full addresses into `src` and `preview`.
+- Keys on a film page: Space or K plays and pauses, left and right skip 10 seconds, F is full screen, M is sound.
 
 ## Reels
 
@@ -42,4 +56,5 @@ The Reels shelf and the full-screen feed (nav link, or the red button on phones)
 
 - Paste a payment link (Billplz, toyyibPay, Stripe or similar) into `STORE.paymentUrl`.
 - Remove the `noindex` line in `index.html` so search engines can list the site.
+- Istimewa: confirm Triple Ace Studio and the cast, including the child's parents or guardians, agree to public streaming, and replace the test cut with the final one.
 - Sahabat Yang Setia is © Institut Integriti Malaysia. Get IIM's written permission before a public launch.
